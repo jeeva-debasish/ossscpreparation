@@ -75,7 +75,7 @@
             <span class="hidden md:inline">Restore</span>
             <input id="input-import-backup" type="file" accept=".json" class="hidden" />
           </label>
-          <button id="btn-open-api" class="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition" title="Connect Gemini API Key">
+          <button id="btn-open-api" class="hidden inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition" title="Connect Gemini API Key">
             <i data-lucide="key" class="w-3.5 h-3.5 text-teal-700"></i>
             <span class="hidden sm:inline" id="api-status-label">Gemini API</span>
           </button>
@@ -1937,10 +1937,15 @@
     function applyRoleVisibility() {
       const user = getActiveUser();
       const adminTab = document.getElementById('nav-tab-admin');
+      const apiBtn = document.getElementById('btn-open-api');
       if (user.role === 'admin') {
         adminTab.classList.remove('hidden');
+        if (apiBtn) apiBtn.classList.remove('hidden');
       } else {
         adminTab.classList.add('hidden');
+        if (apiBtn) apiBtn.classList.add('hidden');
+        const apiModal = document.getElementById('api-modal');
+        if (apiModal) apiModal.classList.add('hidden');
         if (!document.getElementById('view-admin').classList.contains('hidden')) {
           switchTab('dashboard');
         }
