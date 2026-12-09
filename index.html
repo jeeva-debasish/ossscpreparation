@@ -1938,12 +1938,11 @@
       const user = getActiveUser();
       const adminTab = document.getElementById('nav-tab-admin');
       const apiBtn = document.getElementById('btn-open-api');
+      if (apiBtn) apiBtn.classList.add('hidden');
       if (user.role === 'admin') {
         adminTab.classList.remove('hidden');
-        if (apiBtn) apiBtn.classList.remove('hidden');
       } else {
         adminTab.classList.add('hidden');
-        if (apiBtn) apiBtn.classList.add('hidden');
         const apiModal = document.getElementById('api-modal');
         if (apiModal) apiModal.classList.add('hidden');
         if (!document.getElementById('view-admin').classList.contains('hidden')) {
@@ -2258,20 +2257,17 @@
       const diagram = DIAGRAMS[activeDiagramKey] || DIAGRAMS.biochem;
       const stepsSummary = diagram.hotspots.map((h, i) => `Step ${i + 1} (${h.label} / ${h.odia}): ${h.loc} — ${h.desc}`).join('\n');
 
-      if (!state.geminiApiKey) {
-        box.innerHTML = `<div class="font-bold text-indigo-900 mb-1">Start → End Flow Summary (${diagram.badge})</div><div class="space-y-1">${diagram.hotspots.map((h, i) => `<div><strong>${i + 1}. ${h.label}:</strong> ${h.desc}</div>`).join('')}</div><div class="text-[11px] text-rose-700 mt-1">Connect your Gemini API key for full AI English + Odia explanation.</div>`;
-        return;
-      }
-
       box.innerHTML = `<span class="font-semibold text-indigo-700">✨ AI is explaining how "${diagram.badge}" works from Start to End...</span>`;
       try {
         const prompt = `Explain clearly how this medical/lab diagram works and flows from Start to End for an OSSSC Lab Technician student.\nDiagram: ${diagram.badge}\nSteps:\n${stepsSummary}\n\nProvide:\n1) Simple Start-to-End Flow Explanation in English (3-4 short bullets)\n2) ସହଜ ଓଡ଼ିଆ ବୁଝାଣି (Simple Odia Flow Explanation in 2-3 lines)\n3) 1 Most Important Exam Trap/Question.`;
         const res = await callGeminiRaw(prompt);
-        box.innerHTML = res
-          ? `<div class="font-bold text-indigo-900 mb-1">✨ AI Flow Explanation (${diagram.badge})</div><div class="whitespace-pre-line">${res.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`
-          : `<span class="text-rose-700 font-semibold">No response from Gemini. Check your API key.</span>`;
+        if (res) {
+          box.innerHTML = `<div class="font-bold text-indigo-900 mb-1">✨ AI Flow Explanation (${diagram.badge})</div><div class="whitespace-pre-line">${res.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`;
+        } else {
+          box.innerHTML = `<div class="font-bold text-indigo-900 mb-1">Start → End Flow Summary (${diagram.badge})</div><div class="space-y-1">${diagram.hotspots.map((h, i) => `<div><strong>${i + 1}. ${h.label}:</strong> ${h.desc}</div>`).join('')}</div>`;
+        }
       } catch (e) {
-        box.innerHTML = `<span class="text-rose-700 font-semibold">Failed to fetch AI explanation. Check your API key or connection.</span>`;
+        box.innerHTML = `<div class="font-bold text-indigo-900 mb-1">Start → End Flow Summary (${diagram.badge})</div><div class="space-y-1">${diagram.hotspots.map((h, i) => `<div><strong>${i + 1}. ${h.label}:</strong> ${h.desc}</div>`).join('')}</div>`;
       }
     }
 
@@ -2353,19 +2349,17 @@
       }
 
       const box = document.getElementById('mentor-chat-reply');
-      if (state.geminiApiKey) {
-        box.innerHTML = `<span class="text-teal-700 font-semibold">Asking your live Gemini Mentor...</span>`;
-        box.classList.remove('hidden');
-        try {
-          const sysPrompt = `You are an expert OSSSC Medical Laboratory Technician (Odisha) teacher/mentor helping a student score 85%+. Student stats: ${clearedT}/${totalT} topics cleared, ${totalQ} MCQs attempted (${correctQ} correct). Answer clearly in simple English (with Odia medical terms if helpful), exam tricks, and concise bullet points. Question: ${rawQuery}`;
-          const aiText = await callGeminiRaw(sysPrompt);
-          if (aiText) {
-            box.innerHTML = `<div class="text-[11px] font-bold text-teal-700 mb-1">Live Gemini AI Mentor:</div>` + aiText.replace(/\n/g, '<br>');
-            return;
-          }
-        } catch (err) {
-          // Fallback to built-in mentor reply below
+      box.innerHTML = `<span class="text-teal-700 font-semibold">Asking your live Gemini Mentor...</span>`;
+      box.classList.remove('hidden');
+      try {
+        const sysPrompt = `You are an expert OSSSC Medical Laboratory Technician (Odisha) teacher/mentor helping a student score 85%+. Student stats: ${clearedT}/${totalT} topics cleared, ${totalQ} MCQs attempted (${correctQ} correct). Answer clearly in simple English (with Odia medical terms if helpful), exam tricks, and concise bullet points. Question: ${rawQuery}`;
+        const aiText = await callGeminiRaw(sysPrompt);
+        if (aiText) {
+          box.innerHTML = `<div class="text-[11px] font-bold text-teal-700 mb-1">Live Gemini AI Mentor:</div>` + aiText.replace(/\n/g, '<br>');
+          return;
         }
+      } catch (err) {
+        // Fallback to built-in mentor reply below
       }
       box.innerHTML = reply;
       box.classList.remove('hidden');
@@ -2655,11 +2649,6 @@
       const box = document.getElementById('improvement-ai-box');
       if (!box) return;
       box.classList.remove('hidden');
-
-      if (!state.geminiApiKey) {
-        box.innerHTML = `<span class="text-rose-700 font-semibold">Please connect your Gemini API key (top bar → Gemini Connected / API Key) to get AI improvement insights.</span>`;
-        return;
-      }
 
       const stats = computeImprovementStats();
       const totalAttempts = (state.attemptHistory || []).length;
@@ -3568,10 +3557,10 @@
         }
       } catch (e) {}
 
-      if (state.geminiApiKey) {
-        try {
-          const gemRaw = await callGeminiRaw(`For the English word "${word}", reply in JSON only: {"word":"${word}","pos":"part of speech","meaning":"concise 1-sentence English definition","odia":"Odia script + pronunciation","syn":"2 synonyms (with Odia)","ant":"2 antonyms (with Odia)"}.`);
-          const cleaned = (gemRaw || '').replace(/```json|```/gi, '').trim();
+      try {
+        const gemRaw = await callGeminiRaw(`For the English word "${word}", reply in JSON only: {"word":"${word}","pos":"part of speech","meaning":"concise 1-sentence English definition","odia":"Odia script + pronunciation","syn":"2 synonyms (with Odia)","ant":"2 antonyms (with Odia)"}.`);
+        const cleaned = (gemRaw || '').replace(/```json|```/gi, '').trim();
+        if (cleaned) {
           const parsed = JSON.parse(cleaned);
           resolvedWord = parsed.word || resolvedWord;
           pos = parsed.pos || pos;
@@ -3580,8 +3569,10 @@
           if (parsed.syn || parsed.ant) {
             synAntExtra = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 text-xs">${parsed.syn ? `<div class="bg-emerald-50 border border-emerald-200 text-emerald-900 px-2 py-1 rounded-lg"><strong>Synonym (≈):</strong> ${parsed.syn}</div>` : ''}${parsed.ant ? `<div class="bg-rose-50 border border-rose-200 text-rose-900 px-2 py-1 rounded-lg"><strong>Antonym (↔):</strong> ${parsed.ant}</div>` : ''}</div>`;
           }
-        } catch (e) {}
-      } else if (meaning) {
+        }
+      } catch (e) {}
+
+      if (!odiaExtra && meaning) {
         try {
           const tr = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|or`);
           const trData = await tr.json();
@@ -4094,8 +4085,23 @@
       `;
     }
 
-    // ==================== LIVE GEMINI API INTEGRATION ====================
+    // ==================== LIVE GEMINI API INTEGRATION (NETLIFY ENV + LOCAL FALLBACK) ====================
     async function callGeminiRaw(promptText) {
+      // 1. Try Netlify Serverless Function (reads GEMINI_API_KEY from Netlify Environment Variables)
+      if (window.location.protocol !== 'file:') {
+        try {
+          const fnResp = await fetch('/.netlify/functions/gemini', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: promptText })
+          });
+          if (fnResp.ok) {
+            const fnData = await fnResp.json();
+            if (fnData && typeof fnData.text === 'string') return fnData.text;
+          }
+        } catch (e) {}
+      }
+      // 2. Fallback for local file:// preview if a key was saved locally
       if (!state.geminiApiKey) return null;
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
       const resp = await fetch(url, {
@@ -4369,28 +4375,26 @@
       showToast('Generating fresh 2026 probable MCQs with answers...');
       let generated = [];
 
-      if (state.geminiApiKey) {
-        try {
-          const prompt = `Generate 3 new high-yield OSSSC Medical Laboratory Technician (Odisha) MCQ questions (1 Biochemistry, 1 Microbiology/Hematology, 1 Practical/Anatomy) in strict JSON array format: [{"subject":"...","topic":"...","q":"...","opts":["A","B","C","D"],"ans":0,"exp":"..."}]. Return ONLY valid JSON.`;
-          const raw = await callGeminiRaw(prompt);
-          const jsonMatch = raw.match(/\[[\s\S]*\]/);
-          if (jsonMatch) {
-            const parsed = JSON.parse(jsonMatch[0]);
-            if (Array.isArray(parsed)) {
-              generated = parsed.map((item, idx) => ({
-                id: 'AI_' + Date.now() + '_' + idx,
-                set: 'AI-2026',
-                subject: item.subject || 'Biochemistry',
-                topic: item.topic || 'AI Predicted',
-                q: item.q,
-                opts: item.opts,
-                ans: item.ans,
-                exp: item.exp
-              }));
-            }
+      try {
+        const prompt = `Generate 3 new high-yield OSSSC Medical Laboratory Technician (Odisha) MCQ questions (1 Biochemistry, 1 Microbiology/Hematology, 1 Practical/Anatomy) in strict JSON array format: [{"subject":"...","topic":"...","q":"...","opts":["A","B","C","D"],"ans":0,"exp":"..."}]. Return ONLY valid JSON.`;
+        const raw = await callGeminiRaw(prompt);
+        const jsonMatch = raw && raw.match(/\[[\s\S]*\]/);
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0]);
+          if (Array.isArray(parsed)) {
+            generated = parsed.map((item, idx) => ({
+              id: 'AI_' + Date.now() + '_' + idx,
+              set: 'AI-2026',
+              subject: item.subject || 'Biochemistry',
+              topic: item.topic || 'AI Predicted',
+              q: item.q,
+              opts: item.opts,
+              ans: item.ans,
+              exp: item.exp
+            }));
           }
-        } catch (e) {}
-      }
+        }
+      } catch (e) {}
 
       if (generated.length === 0) {
         // Smart built-in 2026 High-Probability Generator
@@ -4439,16 +4443,14 @@
         return;
       }
 
-      // 2. If Gemini key is connected, translate/explain in Odia
-      if (state.geminiApiKey) {
-        try {
-          const aiOd = await callGeminiRaw(`Translate this English medical/exam text into clear Odia (ଓଡ଼ିଆ) in 1–2 short lines: "${sel}"`);
-          if (aiOd) {
-            document.getElementById('sel-pop-odia').textContent = aiOd;
-            return;
-          }
-        } catch (err) {}
-      }
+      // 2. Ask Gemini (via Netlify Env / API) to translate/explain in Odia
+      try {
+        const aiOd = await callGeminiRaw(`Translate this English medical/exam text into clear Odia (ଓଡ଼ିଆ) in 1–2 short lines: "${sel}"`);
+        if (aiOd) {
+          document.getElementById('sel-pop-odia').textContent = aiOd;
+          return;
+        }
+      } catch (err) {}
 
       // 3. Fallback to free public MyMemory English -> Odia translation API
       try {
