@@ -1092,19 +1092,19 @@
           </div>
         </div>
 
-        <!-- Exact Page Navigation & Jump Bar -->
+        <!-- Exact Chapter Navigation & Jump Bar -->
         <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3.5 py-2.5">
           <div class="text-xs font-bold text-emerald-950">
-            📖 <span id="book-pdf-range-label">Reading Page 4 of 165 (Day 1 · Study Notes)</span>
+            📖 <span id="book-pdf-range-label">Reading Chapter 1 of 40 (Day 1 · Complete Study Notes)</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <label for="book-exact-page-input" class="text-[11px] font-bold text-slate-700">Jump Page (4–165):</label>
-            <input id="book-exact-page-input" type="number" min="4" max="165" value="4" class="w-16 text-xs font-bold border border-slate-300 rounded-lg px-2 py-1 bg-white text-center" />
+            <label for="book-exact-page-input" class="text-[11px] font-bold text-slate-700">Jump Chapter (1–40):</label>
+            <input id="book-exact-page-input" type="number" min="1" max="40" value="1" class="w-16 text-xs font-bold border border-slate-300 rounded-lg px-2 py-1 bg-white text-center" />
             <button id="btn-book-go-pdf" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white transition">
               Go
             </button>
             <button id="btn-book-toggle-pdf" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">
-              👁️ Show PDF Layout
+              👁️ Show Original PDF
             </button>
             <a id="book-open-pdf-link" href="OSSSC_LT_Complete_Book-1.pdf#page=4" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-teal-800 border border-teal-300 transition">
               Open PDF ↗
@@ -1133,9 +1133,9 @@
           </button>
         </div>
 
-        <!-- Quick Page Strip for Current Day + Day 1-20 Schedule -->
+        <!-- Quick Chapter Strip for Current Day + Day 1-20 Schedule -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
-          <div class="text-[11px] font-bold text-slate-700">📄 Pages in Today's Day (Click any page to switch):</div>
+          <div class="text-[11px] font-bold text-slate-700">📖 Chapters in Today's Day (Click any chapter to switch):</div>
           <div id="book-day-subpages" class="flex flex-wrap gap-1.5"></div>
         </div>
 
@@ -3439,45 +3439,45 @@
       document.getElementById('lab-lang').addEventListener('change', renderLabValues);
       document.getElementById('book-page-select').addEventListener('change', (e) => goToBookPage(parseInt(e.target.value, 10) || 0));
       document.getElementById('btn-book-prev').addEventListener('click', () => {
-        const currPdf = state.bookProgress?.currentPdfPage || 4;
+        const currPdf = state.bookProgress?.currentPdfPage || 1;
         goToPdfPage(currPdf - 1);
       });
       document.getElementById('btn-book-next').addEventListener('click', () => {
-        state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 4, maxPdfPageReached: 4, readPdfPages: {}, completedPages: {}, lastReadAt: '' };
-        const currPdf = state.bookProgress.currentPdfPage || 4;
+        state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 1, maxPdfPageReached: 1, readPdfPages: {}, completedPages: {}, lastReadAt: '' };
+        const currPdf = (state.bookProgress.currentPdfPage >= 1 && state.bookProgress.currentPdfPage <= 40) ? state.bookProgress.currentPdfPage : 1;
         state.bookProgress.readPdfPages = state.bookProgress.readPdfPages || {};
         state.bookProgress.readPdfPages[currPdf] = true;
         goToPdfPage(currPdf + 1);
       });
       document.getElementById('btn-book-mark-read').addEventListener('click', () => {
-        state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 4, maxPdfPageReached: 4, readPdfPages: {}, completedPages: {}, lastReadAt: '' };
-        const currPdf = state.bookProgress.currentPdfPage || 4;
+        state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 1, maxPdfPageReached: 1, readPdfPages: {}, completedPages: {}, lastReadAt: '' };
+        const currPdf = (state.bookProgress.currentPdfPage >= 1 && state.bookProgress.currentPdfPage <= 40) ? state.bookProgress.currentPdfPage : 1;
         state.bookProgress.readPdfPages = state.bookProgress.readPdfPages || {};
         state.bookProgress.readPdfPages[currPdf] = true;
         state.bookProgress.lastReadAt = new Date().toLocaleString();
         saveState();
         renderBookPage();
-        showToast(`Page ${currPdf} marked as Read & saved!`);
+        showToast(`Chapter ${currPdf} marked as Read & saved!`);
       });
       document.getElementById('btn-book-go-pdf').addEventListener('click', () => {
         const inp = document.getElementById('book-exact-page-input');
-        const pNum = Math.max(4, Math.min(165, parseInt(inp?.value || '4', 10) || 4));
+        const pNum = Math.max(1, Math.min(40, parseInt(inp?.value || '1', 10) || 1));
         goToPdfPage(pNum);
-        showToast(`Opened Page ${pNum} & saved for tomorrow!`);
+        showToast(`Opened Chapter ${pNum} & saved for tomorrow!`);
       });
       document.getElementById('btn-book-toggle-pdf').addEventListener('click', () => {
         const wrap = document.getElementById('book-pdf-wrapper');
         const btn = document.getElementById('btn-book-toggle-pdf');
         if (!wrap || !btn) return;
         const hidden = wrap.classList.toggle('hidden');
-        btn.textContent = hidden ? '👁️ Show PDF Layout' : '🙈 Hide PDF Layout';
+        btn.textContent = hidden ? '👁️ Show Original PDF' : '🙈 Hide Original PDF';
       });
       document.getElementById('btn-book-ask-coach').addEventListener('click', () => {
-        const currPdf = state.bookProgress?.currentPdfPage || 4;
+        const currPdf = (state.bookProgress?.currentPdfPage >= 1 && state.bookProgress?.currentPdfPage <= 40) ? state.bookProgress.currentPdfPage : 1;
         const pdfObj = (window.BOOK_PDF_PAGES || []).find(p => p.pdfPage === currPdf);
         const drawer = document.getElementById('coach-drawer');
         if (drawer) drawer.classList.remove('hidden');
-        askCoachQuestion(`Explain Book Page ${currPdf} (${pdfObj ? pdfObj.heading : 'Study Notes'}) in simple English and Odia.`);
+        askCoachQuestion(`Explain ${pdfObj ? pdfObj.heading : 'Chapter ' + currPdf} in simple English and Odia.`);
       });
       document.getElementById('btn-add-lab').addEventListener('click', () => {
         const name = document.getElementById('new-lab-name').value.trim();
@@ -5120,59 +5120,64 @@ Student Question: ${q}`;
     ];
 
     function renderBookPage() {
-      state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 4, maxPdfPageReached: 4, readPdfPages: {}, completedPages: {}, lastReadAt: '' };
-      state.bookProgress.readPdfPages = state.bookProgress.readPdfPages || {};
+      const chapters = window.BOOK_PDF_PAGES || [];
+      const totalChapters = chapters.length || 40;
       const totalDays = BOOK_PAGES.length;
-      const totalPdfPages = 162; // Pages 4 to 165
+      state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 1, maxPdfPageReached: 1, readPdfPages: {}, completedPages: {}, lastReadAt: '' };
+      state.bookProgress.readPdfPages = state.bookProgress.readPdfPages || {};
 
-      let pdfPage = parseInt(state.bookProgress.currentPdfPage || 4, 10);
-      if (isNaN(pdfPage) || pdfPage < 4 || pdfPage > 165) pdfPage = 4;
-      state.bookProgress.currentPdfPage = pdfPage;
-      if ((state.bookProgress.maxPdfPageReached || 4) < pdfPage) state.bookProgress.maxPdfPageReached = pdfPage;
+      let chNum = parseInt(state.bookProgress.currentPdfPage || 1, 10);
+      if (isNaN(chNum) || chNum < 1 || chNum > totalChapters) chNum = 1;
+      state.bookProgress.currentPdfPage = chNum;
+      if ((state.bookProgress.maxPdfPageReached || 1) < chNum || (state.bookProgress.maxPdfPageReached || 1) > totalChapters) {
+        state.bookProgress.maxPdfPageReached = chNum;
+      }
 
-      let dayIdx = BOOK_PAGES.findIndex(d => pdfPage >= d.pdfStart && pdfPage <= d.pdfEnd);
-      if (dayIdx < 0) dayIdx = Math.max(0, Math.min(totalDays - 1, state.bookProgress.currentPage || 0));
+      const chObj = chapters.find(p => p.pdfPage === chNum) || chapters[0] || { pdfPage: 1, origPdfPage: 4, day: 1, subject: 'Anatomy & Physiology', heading: 'Chapter 1', odia: '', sections: [] };
+      const dayIdx = Math.max(0, Math.min(totalDays - 1, (chObj.day || 1) - 1));
       state.bookProgress.currentPage = dayIdx;
       if ((state.bookProgress.maxPageReached || 0) < dayIdx) state.bookProgress.maxPageReached = dayIdx;
 
       const dayInfo = BOOK_PAGES[dayIdx];
-      const readCount = Object.keys(state.bookProgress.readPdfPages).length;
-      const pct = Math.round((readCount / totalPdfPages) * 100);
+      const readKeys = Object.keys(state.bookProgress.readPdfPages).filter(k => Number(k) >= 1 && Number(k) <= totalChapters);
+      const readCount = readKeys.length;
+      const pct = Math.round((readCount / totalChapters) * 100);
 
       const badgeNav = document.getElementById('badge-book-page');
-      if (badgeNav) badgeNav.textContent = `p.${pdfPage}/165`;
+      if (badgeNav) badgeNav.textContent = `Ch ${chNum}/${totalChapters}`;
 
       const resumeBadge = document.getElementById('book-resume-badge');
-      if (resumeBadge) resumeBadge.textContent = `Resumed: Page ${pdfPage} of 165 (Day ${dayIdx + 1}/${totalDays})`;
+      if (resumeBadge) resumeBadge.textContent = `Resumed: Chapter ${chNum} of ${totalChapters} (Day ${dayIdx + 1}/${totalDays})`;
 
       const titleEl = document.getElementById('book-chapter-title');
-      if (titleEl) titleEl.textContent = dayInfo.title;
+      if (titleEl) titleEl.textContent = chObj.heading;
 
       const lastEl = document.getElementById('book-last-read-label');
       if (lastEl) {
         lastEl.textContent = state.bookProgress.lastReadAt
-          ? `Last studied: ${state.bookProgress.lastReadAt} · Auto-resumes at Page ${pdfPage} (Day ${dayIdx + 1}) next time.`
-          : `Auto-saves every page — come back tomorrow and resume from Page ${pdfPage}.`;
+          ? `Last studied: ${state.bookProgress.lastReadAt} · Auto-resumes at Chapter ${chNum} (Day ${dayIdx + 1}) next time.`
+          : `Auto-saves every chapter — come back tomorrow and resume from Chapter ${chNum}.`;
       }
 
       const progText = document.getElementById('book-progress-text');
       const progBar = document.getElementById('book-progress-bar');
       const furthText = document.getElementById('book-furthest-text');
-      if (progText) progText.textContent = `${readCount} / ${totalPdfPages} Book Pages Read (${pct}%)`;
+      if (progText) progText.textContent = `${readCount} / ${totalChapters} Chapters Read (${pct}%)`;
       if (progBar) progBar.style.width = `${pct}%`;
-      if (furthText) furthText.textContent = `Furthest Reached: Page ${state.bookProgress.maxPdfPageReached || pdfPage} (Day ${(state.bookProgress.maxPageReached || 0) + 1})`;
+      if (furthText) furthText.textContent = `Furthest Reached: Chapter ${state.bookProgress.maxPdfPageReached || chNum} (Day ${(state.bookProgress.maxPageReached || 0) + 1})`;
 
       const pdfRangeLbl = document.getElementById('book-pdf-range-label');
-      if (pdfRangeLbl) pdfRangeLbl.textContent = `Page ${pdfPage} of 165 · Day ${dayIdx + 1} (${dayInfo.chapters}: p.${dayInfo.pdfStart}–${dayInfo.pdfEnd})`;
+      if (pdfRangeLbl) pdfRangeLbl.textContent = `Chapter ${chNum} of ${totalChapters} · Day ${dayIdx + 1} (${chObj.subject})`;
 
       const exactInp = document.getElementById('book-exact-page-input');
-      if (exactInp) exactInp.value = String(pdfPage);
+      if (exactInp) exactInp.value = String(chNum);
 
+      const origPdfPage = chObj.origPdfPage || 4;
       const openPdfLink = document.getElementById('book-open-pdf-link');
-      if (openPdfLink) openPdfLink.href = `OSSSC_LT_Complete_Book-1.pdf#page=${pdfPage}`;
+      if (openPdfLink) openPdfLink.href = `OSSSC_LT_Complete_Book-1.pdf#page=${origPdfPage}`;
 
       const pdfFrame = document.getElementById('book-pdf-frame');
-      const targetSrc = `OSSSC_LT_Complete_Book-1.pdf#page=${pdfPage}`;
+      const targetSrc = `OSSSC_LT_Complete_Book-1.pdf#page=${origPdfPage}`;
       if (pdfFrame && pdfFrame.getAttribute('data-current-src') !== targetSrc) {
         pdfFrame.setAttribute('data-current-src', targetSrc);
         pdfFrame.src = targetSrc;
@@ -5188,62 +5193,53 @@ Student Question: ${q}`;
 
       const bodyEl = document.getElementById('book-page-content');
       if (bodyEl) {
-        const isPageRead = !!state.bookProgress.readPdfPages[pdfPage];
-        const pdfObj = (window.BOOK_PDF_PAGES || []).find(p => p.pdfPage === pdfPage);
-        const linesHtml = pdfObj
-          ? pdfObj.text.split('\n').map(ln => {
-              const safe = ln.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-              const isHeader = /^(PART|CHAPTER|\d+\.|[A-Z][A-Z0-9\s:&/\-]{5,})$/.test(ln.trim()) || ln.includes('—') && ln.length < 75;
-              return isHeader
-                ? `<div class="font-extrabold text-teal-900 pt-2 text-xs sm:text-sm border-b border-slate-200/70 pb-0.5">${safe}</div>`
-                : `<p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${safe}</p>`;
-            }).join('')
-          : `<p class="text-xs text-slate-500">Book page data not loaded. Click "Show PDF Layout" or "Open PDF" above.</p>`;
-
+        const isPageRead = !!state.bookProgress.readPdfPages[chNum];
         bodyEl.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[11px] font-bold uppercase tracking-wider bg-teal-100 text-teal-900 px-2.5 py-0.5 rounded-full">Day ${dayIdx + 1} · ${dayInfo.subject}</span>
-              <span class="text-[11px] font-bold bg-white border border-slate-300 text-slate-800 px-2.5 py-0.5 rounded-full">Book Page ${pdfPage} / 165</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider bg-teal-100 text-teal-900 px-2.5 py-0.5 rounded-full">Day ${dayIdx + 1} · ${chObj.subject}</span>
+              <span class="text-[11px] font-bold bg-white border border-slate-300 text-slate-800 px-2.5 py-0.5 rounded-full">Chapter ${chNum} / ${totalChapters}</span>
             </div>
-            <span class="text-[11px] font-bold ${isPageRead ? 'text-emerald-700' : 'text-amber-700'}">${isPageRead ? '✓ Page Read' : '● Reading Now'}</span>
+            <span class="text-[11px] font-bold ${isPageRead ? 'text-emerald-700' : 'text-amber-700'}">${isPageRead ? '✓ Chapter Read' : '● Studying Now'}</span>
           </div>
-          <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2 text-xs font-bold text-indigo-900">
-            ${dayInfo.odia}
+          <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-indigo-950">
+            ${chObj.odia}
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-1.5 shadow-2xs select-text">
-            ${linesHtml}
+          <div class="space-y-3 select-text">
+            ${(chObj.sections || []).map(s => `
+              <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5 shadow-2xs">
+                <div class="text-xs sm:text-sm font-extrabold text-teal-900">${s.h}</div>
+                <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${s.p}</p>
+              </div>
+            `).join('')}
           </div>
         `;
       }
 
       const prevBtn = document.getElementById('btn-book-prev');
       const nextBtn = document.getElementById('btn-book-next');
-      if (prevBtn) prevBtn.disabled = pdfPage <= 4;
-      if (nextBtn) nextBtn.disabled = pdfPage >= 165;
+      if (prevBtn) prevBtn.disabled = chNum <= 1;
+      if (nextBtn) nextBtn.disabled = chNum >= totalChapters;
 
       const subEl = document.getElementById('book-day-subpages');
       if (subEl) {
-        const btns = [];
-        for (let p = dayInfo.pdfStart; p <= dayInfo.pdfEnd; p++) {
-          const read = !!state.bookProgress.readPdfPages[p];
-          const curr = p === pdfPage;
+        const dayChapters = chapters.filter(c => c.day === dayIdx + 1);
+        subEl.innerHTML = dayChapters.map(c => {
+          const read = !!state.bookProgress.readPdfPages[c.pdfPage];
+          const curr = c.pdfPage === chNum;
           const cls = curr
             ? 'bg-amber-400 text-slate-900 border-amber-500 font-extrabold'
             : (read ? 'bg-emerald-100 text-emerald-900 border-emerald-300 font-bold' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100');
-          btns.push(`<button type="button" onclick="goToPdfPage(${p})" class="px-2 py-1 rounded-lg text-[11px] border ${cls} transition">p.${p}${read ? ' ✓' : ''}</button>`);
-        }
-        subEl.innerHTML = btns.join('');
+          return `<button type="button" onclick="goToPdfPage(${c.pdfPage})" class="px-3 py-1.5 rounded-lg text-xs border ${cls} transition">Ch ${c.pdfPage}: ${c.subject}${read ? ' ✓' : ''}</button>`;
+        }).join('');
       }
 
       const pillsEl = document.getElementById('book-page-pills');
       if (pillsEl) {
         pillsEl.innerHTML = BOOK_PAGES.map((p, i) => {
-          let dayRead = 0;
-          const dayTotal = (p.pdfEnd - p.pdfStart + 1);
-          for (let q = p.pdfStart; q <= p.pdfEnd; q++) {
-            if (state.bookProgress.readPdfPages[q]) dayRead++;
-          }
+          const dayChs = chapters.filter(c => c.day === i + 1);
+          const dayTotal = dayChs.length || 2;
+          const dayRead = dayChs.filter(c => state.bookProgress.readPdfPages[c.pdfPage]).length;
           const done = dayRead >= dayTotal;
           const isCurr = i === dayIdx;
           const cls = isCurr
@@ -5254,18 +5250,19 @@ Student Question: ${q}`;
       }
     }
 
-    function goToPdfPage(pdfNum) {
-      const clampedPdf = Math.max(4, Math.min(165, parseInt(pdfNum, 10) || 4));
-      state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 4, maxPdfPageReached: 4, readPdfPages: {}, completedPages: {}, lastReadAt: '' };
-      state.bookProgress.currentPdfPage = clampedPdf;
-      if ((state.bookProgress.maxPdfPageReached || 4) < clampedPdf) {
-        state.bookProgress.maxPdfPageReached = clampedPdf;
+    function goToPdfPage(chNum) {
+      const chapters = window.BOOK_PDF_PAGES || [];
+      const totalChapters = chapters.length || 40;
+      const clampedCh = Math.max(1, Math.min(totalChapters, parseInt(chNum, 10) || 1));
+      state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 1, maxPdfPageReached: 1, readPdfPages: {}, completedPages: {}, lastReadAt: '' };
+      state.bookProgress.currentPdfPage = clampedCh;
+      if ((state.bookProgress.maxPdfPageReached || 1) < clampedCh || (state.bookProgress.maxPdfPageReached || 1) > totalChapters) {
+        state.bookProgress.maxPdfPageReached = clampedCh;
       }
-      const dIdx = BOOK_PAGES.findIndex(d => clampedPdf >= d.pdfStart && clampedPdf <= d.pdfEnd);
-      if (dIdx >= 0) {
-        state.bookProgress.currentPage = dIdx;
-        if ((state.bookProgress.maxPageReached || 0) < dIdx) state.bookProgress.maxPageReached = dIdx;
-      }
+      const chObj = chapters.find(c => c.pdfPage === clampedCh);
+      const dIdx = chObj ? (chObj.day - 1) : 0;
+      state.bookProgress.currentPage = dIdx;
+      if ((state.bookProgress.maxPageReached || 0) < dIdx) state.bookProgress.maxPageReached = dIdx;
       state.bookProgress.lastReadAt = new Date().toLocaleString();
       saveState();
       renderBookPage();
@@ -5276,7 +5273,9 @@ Student Question: ${q}`;
     function goToBookPage(newIdx) {
       const total = BOOK_PAGES.length;
       const clamped = Math.max(0, Math.min(total - 1, newIdx));
-      goToPdfPage(BOOK_PAGES[clamped].pdfStart);
+      const chapters = window.BOOK_PDF_PAGES || [];
+      const firstCh = chapters.find(c => c.day === clamped + 1);
+      goToPdfPage(firstCh ? firstCh.pdfPage : 1);
     }
 
   </script>
