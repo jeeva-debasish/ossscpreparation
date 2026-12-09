@@ -1077,6 +1077,53 @@
     <span id="toast-msg">Synced!</span>
   </div>
 
+  <!-- Floating "Coach" Doubt-Clearing Button & Drawer -->
+  <button id="btn-coach-fab" class="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-teal-700 hover:from-indigo-700 hover:to-teal-800 text-white px-4 py-2.5 rounded-full shadow-xl border border-white/20 transition transform hover:scale-105" title="Ask Coach any doubt (Medical, Lab, Maths, English)">
+    <i data-lucide="bot" class="w-4 h-4 text-amber-300"></i>
+    <span class="text-xs sm:text-sm font-extrabold tracking-wide">Coach</span>
+    <span class="text-[10px] bg-amber-400 text-slate-900 font-bold px-1.5 py-0.5 rounded-full">AI</span>
+  </button>
+
+  <div id="coach-drawer" class="fixed bottom-16 right-3 sm:right-5 z-40 hidden w-[calc(100vw-24px)] sm:w-[410px] max-h-[78vh] bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-teal-950 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5 text-sm font-bold">
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-300 shrink-0"></i>
+          <span>Coach · Instant Doubt Solver</span>
+        </div>
+        <div class="text-[10px] text-slate-300 truncate">Medical · Lab Practical · Maths · English (EN + ଓଡ଼ିଆ)</div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <select id="coach-lang" class="bg-slate-800 text-amber-200 text-[10px] font-bold px-2 py-1 rounded border border-slate-700">
+          <option value="BOTH" selected>EN + ଓଡ଼ିଆ</option>
+          <option value="EN">English</option>
+          <option value="OD">ଓଡ଼ିଆ</option>
+        </select>
+        <button id="btn-coach-clear" class="text-[10px] font-bold bg-white/10 hover:bg-white/20 px-2 py-1 rounded" title="Clear chat">Clear</button>
+        <button id="btn-coach-close" class="text-slate-300 hover:text-white font-bold px-1.5 py-0.5 text-sm" title="Close Coach">✕</button>
+      </div>
+    </div>
+
+    <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-1.5 shrink-0">
+      <button class="coach-chip text-[10px] font-bold bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-1 rounded-full transition" data-q="Explain Kidney GFR & Nephron flow with Odia">Kidney & Nephron</button>
+      <button class="coach-chip text-[10px] font-bold bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 px-2 py-1 rounded-full transition" data-q="Compare EDTA, Citrate, NaF & Plain tubes in Lab">Lab Tubes</button>
+      <button class="coach-chip text-[10px] font-bold bg-white hover:bg-amber-50 text-amber-800 border border-amber-200 px-2 py-1 rounded-full transition" data-q="How to calculate HCF and LCM easily with example?">HCF & LCM</button>
+      <button class="coach-chip text-[10px] font-bold bg-white hover:bg-rose-50 text-rose-800 border border-rose-200 px-2 py-1 rounded-full transition" data-q="Explain Myopia vs Hypermetropia & which lens is used">Myopia vs Hypermetropia</button>
+    </div>
+
+    <div id="coach-messages" class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs sm:text-sm bg-slate-50/50">
+      <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-1 shadow-xs">
+        <div class="font-bold text-indigo-900 text-xs">👋 Hi! I’m your OSSSC Exam Coach.</div>
+        <p class="text-xs text-slate-600">Ask me <strong>any doubt</strong> — Anatomy, Physiology, Lab Practicals, Blood Bank, Arithmetic, or English Grammar. I’ll reply in real-time in <strong>English + ଓଡ଼ିଆ</strong> with visual diagrams when relevant!</p>
+      </div>
+    </div>
+
+    <div class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+      <input id="coach-input" type="text" placeholder="Ask any doubt (Medical, Lab, Maths, English)..." class="flex-1 text-xs sm:text-sm border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-600" />
+      <button id="btn-coach-send" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shrink-0">Send</button>
+    </div>
+  </div>
+
   <!-- Strict Name + Password Login / Register Gate (No SSO) -->
   <div id="auth-screen" class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5">
@@ -1216,205 +1263,106 @@
       digestive: {
         badge: 'Digestive Tract: Ingestion → Excretion',
         hotspots: [
-          { id: 'd1', label: '1. Mouth & Salivary Glands', odia: 'ପାଟି ଓ ଲାଳ ଗ୍ରନ୍ଥି (Pati o Lala Granthi)', loc: 'Start of GI tract. Front: Lips/Teeth · Behind: Oropharynx.', x: 60, y: 55, desc: 'Chewing (mastication) breaks food mechanically; Salivary Amylase (Ptyalin) begins starch digestion into maltose.' },
-          { id: 'd2', label: '2. Pharynx (Nasopharynx / Oropharynx)', odia: 'ଗଳବିଳ (Galabila)', loc: 'Behind nasal & oral cavities. Front: Nose/Mouth · Below: Esophagus & Larynx.', x: 105, y: 65, desc: 'Nasopharynx sits behind the nose (air passage + Eustachian tube opening); Oropharynx sits behind mouth and pushes food bolus downward while Epiglottis closes the windpipe.' },
-          { id: 'd3', label: '3. Esophagus (Food Pipe)', odia: 'ଖାଦ୍ୟନଳୀ (Khadyanali)', loc: '25 cm muscular tube in thorax. Above: Pharynx · Below: Stomach (Cardiac sphincter).', x: 145, y: 95, desc: 'Carries food bolus from pharynx to stomach via rhythmic wave-like contractions called Peristalsis. No digestion occurs here.' },
-          { id: 'd4', label: '4. Stomach', odia: 'ପାକସ୍ଥଳୀ (Pakasthali)', loc: 'Upper left abdomen. Before: Esophagus · After: Duodenum (Small Intestine).', x: 185, y: 120, desc: 'Secretes HCl (kills bacteria, activates Pepsinogen → Pepsin for protein digestion) and Intrinsic Factor (needed for Vitamin B12 absorption).' },
-          { id: 'd5', label: '5. Small Intestine (+ Liver/Pancreas)', odia: 'କ୍ଷୁଦ୍ରାନ୍ତ୍ର (Kshudrantra)', loc: 'Central abdomen (Duodenum, Jejunum, Ileum). Before: Stomach · After: Large Intestine.', x: 235, y: 150, desc: 'Main site of complete digestion & nutrient absorption! Liver bile emulsifies fats; Pancreatic enzymes digest carbs, proteins & lipids; Villi absorb nutrients into blood.' },
-          { id: 'd6', label: '6. Large Intestine (Colon)', odia: 'ବୃହଦନ୍ତ୍ର (Bruhadantra)', loc: 'Frames small intestine. Before: Ileum (Ileocecal valve) · After: Rectum.', x: 285, y: 130, desc: 'Absorbs remaining water and electrolytes, houses Vitamin K-synthesizing gut bacteria, and forms solid feces. (Asked in OSSSC LT-2021!)' },
-          { id: 'd7', label: '7. Rectum & Anus (Excretion)', odia: 'ମଳାଶୟ ଓ ମଳଦ୍ୱାର (Malashaya o Maladwara)', loc: 'End of GI tract. Before: Sigmoid Colon · Exit: Anal Sphincter.', x: 325, y: 185, desc: 'Stores feces temporarily in the Rectum and expels undigested waste outside the body via the Anal Canal (Defecation / Excretion).' }
+          { id: 'd1', label: '1. Mouth & Salivary Glands', odia: 'ପାଟି ଓ ଲାଳ ଗ୍ରନ୍ଥି (Pati o Lala Granthi)', loc: 'Start of GI tract. Front: Lips/Teeth · Behind: Oropharynx.', x: 115, y: 84, desc: 'Chewing (mastication) breaks food mechanically; Salivary Amylase (Ptyalin) begins starch digestion into maltose.' },
+          { id: 'd2', label: '2. Pharynx (Nasopharynx / Oropharynx)', odia: 'ଗଳବିଳ (Galabila)', loc: 'Behind nasal & oral cavities. Front: Nose/Mouth · Below: Esophagus & Larynx.', x: 142, y: 98, desc: 'Nasopharynx sits behind the nose (air passage + Eustachian tube opening); Oropharynx sits behind mouth and pushes food bolus downward while Epiglottis closes the windpipe.' },
+          { id: 'd3', label: '3. Esophagus (Food Pipe)', odia: 'ଖାଦ୍ୟନଳୀ (Khadyanali)', loc: '25 cm muscular tube in thorax. Above: Pharynx · Below: Stomach (Cardiac sphincter).', x: 153, y: 155, desc: 'Carries food bolus from pharynx to stomach via rhythmic wave-like contractions called Peristalsis. No digestion occurs here.' },
+          { id: 'd4', label: '4. Stomach', odia: 'ପାକସ୍ଥଳୀ (Pakasthali)', loc: 'Upper left abdomen. Before: Esophagus · After: Duodenum (Small Intestine).', x: 175, y: 240, desc: 'Secretes HCl (kills bacteria, activates Pepsinogen → Pepsin for protein digestion) and Intrinsic Factor (needed for Vitamin B12 absorption).' },
+          { id: 'd5', label: '5. Small Intestine (+ Liver/Pancreas)', odia: 'କ୍ଷୁଦ୍ରାନ୍ତ୍ର (Kshudrantra)', loc: 'Central abdomen (Duodenum, Jejunum, Ileum). Before: Stomach · After: Large Intestine.', x: 152, y: 305, desc: 'Main site of complete digestion & nutrient absorption! Liver bile emulsifies fats; Pancreatic enzymes digest carbs, proteins & lipids; Villi absorb nutrients into blood.' },
+          { id: 'd6', label: '6. Large Intestine (Colon)', odia: 'ବୃହଦନ୍ତ୍ର (Bruhadantra)', loc: 'Frames small intestine. Before: Ileum (Ileocecal valve) · After: Rectum.', x: 112, y: 305, desc: 'Absorbs remaining water and electrolytes, houses Vitamin K-synthesizing gut bacteria, and forms solid feces. (Asked in OSSSC LT-2021!)' },
+          { id: 'd7', label: '7. Rectum & Anus (Excretion)', odia: 'ମଳାଶୟ ଓ ମଳଦ୍ୱାର (Malashaya o Maladwara)', loc: 'End of GI tract. Before: Sigmoid Colon · Exit: Anal Sphincter.', x: 150, y: 362, desc: 'Stores feces temporarily in the Rectum and expels undigested waste outside the body via the Anal Canal (Defecation / Excretion).' }
         ],
         svg: `
-          <svg viewBox="0 0 380 220" class="w-full max-w-md h-auto">
-            <rect x="10" y="12" width="360" height="196" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
-            <text x="190" y="30" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e">START TO END: INGESTION → DIGESTION → EXCRETION</text>
-            <!-- Mouth -> Pharynx -> Esophagus -> Stomach -> Small Intestine -> Large Intestine -> Rectum -->
-            <circle cx="55" cy="65" r="16" fill="#ccfbf1" stroke="#0f766e" stroke-width="2.5"/>
-            <text x="55" y="69" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">Mouth</text>
-            <path d="M72,65 L95,65" stroke="#334155" stroke-width="2.5"/>
-            <rect x="95" y="48" width="42" height="34" rx="8" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
-            <text x="116" y="68" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0369a1">Pharynx</text>
-            <path d="M137,65 L152,95" stroke="#0f766e" stroke-width="6" stroke-linecap="round"/>
-            <ellipse cx="182" cy="115" rx="28" ry="18" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
-            <text x="182" y="118" text-anchor="middle" font-size="9" font-weight="700" fill="#b45309">Stomach</text>
-            <path d="M208,125 Q235,140 235,160" stroke="#334155" stroke-width="2.5" fill="none"/>
-            <rect x="195" y="155" width="76" height="32" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/>
-            <text x="233" y="174" text-anchor="middle" font-size="8.5" font-weight="700" fill="#5b21b6">Small Intestine</text>
-            <path d="M271,168 L290,145" stroke="#334155" stroke-width="2.5"/>
-            <rect x="275" y="102" width="76" height="36" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
-            <text x="313" y="123" text-anchor="middle" font-size="8.5" font-weight="700" fill="#166534">Large Intestine</text>
-            <path d="M325,138 L325,165" stroke="#334155" stroke-width="2.5"/>
-            <rect x="292" y="165" width="66" height="28" rx="8" fill="#ffe4e6" stroke="#be123c" stroke-width="2"/>
-            <text x="325" y="182" text-anchor="middle" font-size="8.5" font-weight="700" fill="#9f1239">Rectum/Exit</text>
+          <svg viewBox="0 0 300 440" class="w-full max-w-[270px] h-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <image href="images/digestive.jpg" x="0" y="0" width="300" height="440" preserveAspectRatio="xMidYMid meet" />
           </svg>
         `
       },
       ear: {
         badge: 'Ear Anatomy (କର୍ଣ୍ଣ / Karna)',
         hotspots: [
-          { id: 'e1', label: '1. Pinna (Auricle)', odia: 'ବାହ୍ୟ କର୍ଣ୍ଣ / କାନ ପାଖୁଡ଼ା (Kana Pakhuda)', loc: 'Outer side of head. Front: Cheek · Behind: Mastoid bone · Inside: Ear Canal.', x: 68, y: 120, desc: 'Elastic cartilage funnel that collects sound waves and directs them into the external auditory canal.' },
-          { id: 'e2', label: '2. Tympanic Membrane (Eardrum)', odia: 'କର୍ଣ୍ଣପଟହ (Karnapataha)', loc: 'Boundary between Outer & Middle Ear. Outer side: Ear Canal · Inner side: Malleus bone.', x: 145, y: 132, desc: 'Thin vibratile membrane separating Outer Ear from Middle Ear. Converts sound waves into mechanical vibrations.' },
-          { id: 'e3', label: '3. Ear Ossicles (Malleus, Incus, Stapes)', odia: 'ମଧ୍ୟ କର୍ଣ୍ଣ ଅସ୍ଥି (Madhya Karna Asthi)', loc: 'Inside Middle Ear cavity. Outer: Eardrum · Inner: Oval window of Cochlea.', x: 185, y: 105, desc: 'Three smallest bones in the human body! Stapes is the smallest bone overall and transmits vibrations to the inner ear.' },
-          { id: 'e4', label: '4. Eustachian Tube', odia: 'ୟୁଷ୍ଟାସିଆନ୍ ନଳୀ (Eustachian Nali)', loc: 'Connects Middle Ear down to Nasopharynx (behind the nose).', x: 195, y: 182, desc: 'Equalizes air pressure on both sides of the eardrum during swallowing or yawning.' },
-          { id: 'e5', label: '5. Semicircular Canals', odia: 'ଅର୍ଦ୍ଧବୃତ୍ତାକାର ନଳୀ (Ardhabruttakara Nali)', loc: 'Upper Inner Ear. Below: Vestibule & Cochlea.', x: 255, y: 80, desc: 'Three fluid-filled canals responsible for dynamic balance and head rotation sensing.' },
-          { id: 'e6', label: '6. Cochlea (Organ of Corti)', odia: 'କର୍ଣ୍ଣଶଙ୍ଖ (Karnashankha)', loc: 'Anterior Inner Ear. Outer: Stapes/Oval Window · Inner: Auditory Nerve.', x: 278, y: 145, desc: 'Snail-shaped spiral organ containing the Organ of Corti—the true sensory receptor for hearing!' },
-          { id: 'e7', label: '7. Vestibulocochlear Nerve (CN VIII)', odia: 'ଶ୍ରବଣ ସ୍ନାୟୁ (Shrabana Snayu)', loc: 'Exits Inner Ear → enters Brainstem → Temporal Lobe.', x: 332, y: 115, desc: '8th Cranial Nerve (CN VIII) carrying both hearing and balance signals to the Temporal Lobe.' }
+          { id: 'e1', label: '1. Pinna (Auricle)', odia: 'ବାହ୍ୟ କର୍ଣ୍ଣ / କାନ ପାଖୁଡ଼ା (Kana Pakhuda)', loc: 'Outer side of head. Front: Cheek · Behind: Mastoid bone · Inside: Ear Canal.', x: 55, y: 145, desc: 'Elastic cartilage funnel that collects sound waves and directs them into the external auditory canal.' },
+          { id: 'e2', label: '2. Tympanic Membrane (Eardrum)', odia: 'କର୍ଣ୍ଣପଟହ (Karnapataha)', loc: 'Boundary between Outer & Middle Ear. Outer side: Ear Canal · Inner side: Malleus bone.', x: 198, y: 165, desc: 'Thin vibratile membrane separating Outer Ear from Middle Ear. Converts sound waves into mechanical vibrations.' },
+          { id: 'e3', label: '3. Ear Ossicles (Malleus, Incus, Stapes)', odia: 'ମଧ୍ୟ କର୍ଣ୍ଣ ଅସ୍ଥି (Madhya Karna Asthi)', loc: 'Inside Middle Ear cavity. Outer: Eardrum · Inner: Oval window of Cochlea.', x: 218, y: 136, desc: 'Three smallest bones in the human body! Stapes is the smallest bone overall and transmits vibrations to the inner ear.' },
+          { id: 'e4', label: '4. Eustachian Tube', odia: 'ୟୁଷ୍ଟାସିଆନ୍ ନଳୀ (Eustachian Nali)', loc: 'Connects Middle Ear down to Nasopharynx (behind the nose).', x: 260, y: 215, desc: 'Equalizes air pressure on both sides of the eardrum during swallowing or yawning.' },
+          { id: 'e5', label: '5. Semicircular Canals', odia: 'ଅର୍ଦ୍ଧବୃତ୍ତାକାର ନଳୀ (Ardhabruttakara Nali)', loc: 'Upper Inner Ear. Below: Vestibule & Cochlea.', x: 262, y: 95, desc: 'Three fluid-filled canals responsible for dynamic balance and head rotation sensing.' },
+          { id: 'e6', label: '6. Cochlea (Organ of Corti)', odia: 'କର୍ଣ୍ଣଶଙ୍ଖ (Karnashankha)', loc: 'Anterior Inner Ear. Outer: Stapes/Oval Window · Inner: Auditory Nerve.', x: 315, y: 162, desc: 'Snail-shaped spiral organ containing the Organ of Corti—the true sensory receptor for hearing!' },
+          { id: 'e7', label: '7. Vestibulocochlear Nerve (CN VIII)', odia: 'ଶ୍ରବଣ ସ୍ନାୟୁ (Shrabana Snayu)', loc: 'Exits Inner Ear → enters Brainstem → Temporal Lobe.', x: 348, y: 118, desc: '8th Cranial Nerve (CN VIII) carrying both hearing and balance signals to the Temporal Lobe.' }
         ],
         svg: `
-          <svg viewBox="0 0 380 230" class="w-full max-w-md h-auto">
-            <rect x="10" y="15" width="130" height="200" rx="12" fill="#f0fdfa" stroke="#99f6e4" stroke-dasharray="4 3"/>
-            <text x="75" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e">OUTER EAR (ବାହ୍ୟ କର୍ଣ୍ଣ)</text>
-            <rect x="145" y="15" width="85" height="200" rx="12" fill="#eef2ff" stroke="#c7d2fe" stroke-dasharray="4 3"/>
-            <text x="187" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="#4338ca">MIDDLE EAR</text>
-            <rect x="235" y="15" width="135" height="200" rx="12" fill="#fef3c7" stroke="#fde68a" stroke-dasharray="4 3"/>
-            <text x="302" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="#b45309">INNER EAR (ଅନ୍ତଃ କର୍ଣ୍ଣ)</text>
-            <path d="M55,75 C30,75 25,130 45,165 C58,180 78,170 78,145" fill="none" stroke="#0f766e" stroke-width="5" stroke-linecap="round"/>
-            <path d="M75,125 L145,125 L145,142 L75,142" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
-            <ellipse cx="145" cy="133" rx="5" ry="14" fill="#6366f1" stroke="#312e81" stroke-width="2"/>
-            <path d="M148,128 L170,108 L190,115 L218,118" fill="none" stroke="#4338ca" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M185,145 L210,205" fill="none" stroke="#818cf8" stroke-width="7" stroke-linecap="round"/>
-            <path d="M242,105 C232,65 272,62 268,100" fill="none" stroke="#d97706" stroke-width="4"/>
-            <path d="M258,102 C258,68 292,75 275,108" fill="none" stroke="#d97706" stroke-width="3.5"/>
-            <path d="M262,135 C262,115 298,115 298,140 C298,162 268,162 268,144 C268,132 285,132 285,142" fill="none" stroke="#b45309" stroke-width="4.5" stroke-linecap="round"/>
-            <path d="M298,128 L355,112" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
+          <svg viewBox="0 0 380 285" class="w-full max-w-md h-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <image href="images/ear.jpg" x="0" y="0" width="380" height="285" preserveAspectRatio="xMidYMid meet" />
           </svg>
         `
       },
       kidney: {
         badge: 'Kidney & Nephron Flow + Anatomy/Physiology',
         hotspots: [
-          { id: 'k1', label: '1. Renal Artery → Glomerulus (125 mL/min)', odia: 'ଗ୍ଲୋମେରୁଲସ୍ (ଛାଣିବା ଅଂଶ)', loc: 'Step 1 (Start): Cortex · ~1 Million Nephrons/kidney (Wt: ~150g).', x: 65, y: 78, desc: 'Anatomy: Bean-shaped retroperitoneal organ (Right slightly lower than Left due to Liver). Physiology: Ultrafiltration at Glomerulus = GFR 125 mL/min (180 L/day)!' },
-          { id: 'k2', label: '2. PCT (65–70% Reabsorption)', odia: 'ନିକଟବର୍ତ୍ତୀ ନଳୀ (PCT)', loc: 'Step 2: Renal Cortex · Brush-border microvilli.', x: 145, y: 72, desc: 'Physiology: Reabsorbs 100% of Glucose & Amino Acids, plus ~65–70% of Water & Na+. Renal threshold for glucose = 180 mg/dL!' },
-          { id: 'k3', label: '3. Loop of Henle (Counter-Current)', odia: 'ହେନଲିଙ୍କ ଲୁପ୍ (Loop of Henle)', loc: 'Step 3: Dips into Renal Medulla.', x: 185, y: 170, desc: 'Physiology: Descending limb permeable to Water; Ascending limb pumps out Na+/Cl− (impermeable to water) → concentrates urine!' },
-          { id: 'k4', label: '4. DCT (Aldosterone & Ca²⁺ Control)', odia: 'ଦୂରବର୍ତ୍ତୀ ନଳୀ (DCT)', loc: 'Step 4: Renal Cortex · JGA (Macula Densa) senses NaCl.', x: 245, y: 78, desc: 'Physiology: Juxtaglomerular Apparatus (JGA) secretes RENIN when BP drops; Kidneys also produce Erythropoietin (RBC production) & Calcitriol (Vit D).' },
-          { id: 'k5', label: '5. Collecting Duct (ADH) → Ureter → Bladder', odia: 'ସଂଗ୍ରାହକ ନଳୀ → ମୂତ୍ରନଳୀ → ମୂତ୍ରାଶୟ', loc: 'Step 5 (End): Medulla → Renal Pelvis → Ureter → Bladder → Urethra.', x: 315, y: 150, desc: 'Physiology: ADH (Vasopressin) opens Aquaporin channels to concentrate urine (~1.5 L/day normal output). Flows: Pelvis → Ureter → Bladder → Urethra!' }
+          { id: 'k1', label: '1. Glomerulus & Bowman’s Capsule (125 mL/min)', odia: 'ଗ୍ଲୋମେରୁଲସ୍ (ଛାଣିବା ଅଂଶ)', loc: 'Step 1 (Start): Cortex · ~1 Million Nephrons/kidney (Wt: ~150g).', x: 248, y: 65, desc: 'Anatomy: Bean-shaped retroperitoneal organ (Right slightly lower than Left due to Liver). Physiology: Ultrafiltration at Glomerulus = GFR 125 mL/min (180 L/day)!' },
+          { id: 'k2', label: '2. PCT (65–70% Reabsorption)', odia: 'ନିକଟବର୍ତ୍ତୀ ନଳୀ (PCT)', loc: 'Step 2: Renal Cortex · Brush-border microvilli.', x: 275, y: 82, desc: 'Physiology: Reabsorbs 100% of Glucose & Amino Acids, plus ~65–70% of Water & Na+. Renal threshold for glucose = 180 mg/dL!' },
+          { id: 'k3', label: '3. Loop of Henle (Counter-Current)', odia: 'ହେନଲିଙ୍କ ଲୁପ୍ (Loop of Henle)', loc: 'Step 3: Dips into Renal Medulla.', x: 292, y: 178, desc: 'Physiology: Descending limb permeable to Water; Ascending limb pumps out Na+/Cl− (impermeable to water) → concentrates urine!' },
+          { id: 'k4', label: '4. DCT (Aldosterone & Ca²⁺ Control)', odia: 'ଦୂରବର୍ତ୍ତୀ ନଳୀ (DCT)', loc: 'Step 4: Renal Cortex · JGA senses NaCl.', x: 316, y: 56, desc: 'Physiology: JGA secretes RENIN when BP drops; Kidneys also produce Erythropoietin (RBC production) & Calcitriol (Vit D).' },
+          { id: 'k5', label: '5. Collecting Duct (ADH) → Ureter → Bladder', odia: 'ସଂଗ୍ରାହକ ନଳୀ → ମୂତ୍ରନଳୀ → ମୂତ୍ରାଶୟ', loc: 'Step 5 (End): Medulla → Renal Pelvis → Ureter → Bladder.', x: 345, y: 130, desc: 'Physiology: ADH (Vasopressin) opens Aquaporin channels to concentrate urine (~1.5 L/day normal output). Flows: Pelvis → Ureter → Bladder → Urethra!' }
         ],
         svg: `
-          <svg viewBox="0 0 380 225" class="w-full max-w-md h-auto">
-            <rect x="8" y="10" width="364" height="205" rx="14" fill="#f0fdfa" stroke="#99f6e4"/>
-            <text x="190" y="26" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">KIDNEY & NEPHRON FLOW: FILTRATION → REABSORPTION → EXCRETION</text>
-            <text x="190" y="38" text-anchor="middle" font-size="7.5" fill="#475569">Anatomy: 2 Kidneys (~150g each, 1M Nephrons) | Physiology: GFR = 125 mL/min, Urine = 1.5 L/day</text>
-            <circle cx="65" cy="78" r="22" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/>
-            <text x="65" y="110" text-anchor="middle" font-size="7.5" font-weight="700" fill="#991b1b">Glomerulus</text>
-            <path d="M87,78 Q120,55 150,74 T175,168 Q185,196 202,168 T245,78 L315,78 L315,180" fill="none" stroke="#0f766e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-            <path class="flow-animate" d="M87,78 Q120,55 150,74 T175,168 Q185,196 202,168 T245,78 L315,78 L315,180" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
-            <text x="145" y="55" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f766e">PCT (65%)</text>
-            <text x="185" y="205" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f766e">Loop of Henle</text>
-            <text x="245" y="60" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f766e">DCT</text>
-            <rect x="275" y="176" width="85" height="28" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
-            <text x="317" y="193" text-anchor="middle" font-size="7.5" font-weight="700" fill="#92400e">Ureter → Bladder</text>
+          <svg viewBox="0 0 400 225" class="w-full max-w-md h-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <image href="images/kidney.jpg" x="0" y="0" width="400" height="225" preserveAspectRatio="xMidYMid meet" />
           </svg>
         `
       },
       brain: {
         badge: 'Nervous System: Brain + 12 Cranial & 31 Spinal Nerves',
         hotspots: [
-          { id: 'b1', label: '1. Frontal & Parietal Lobes (Cerebrum)', odia: 'ଅଗ୍ର ଓ ମଧ୍ୟ ମସ୍ତିଷ୍କ (Cerebrum)', loc: 'CNS (Inside Skull): Frontal = Motor/Speech · Parietal = Touch/Pain.', x: 110, y: 72, desc: 'Cerebrum = Largest part of brain! Frontal controls voluntary movement & Broca’s speech; Parietal processes touch, pain & temperature.' },
-          { id: 'b2', label: '2. Temporal & Occipital Lobes', odia: 'ପାର୍ଶ୍ୱ (ଶ୍ରବଣ) ଓ ପଶ୍ଚାତ୍ (ଦୃଷ୍ଟି) ଖଣ୍ଡ', loc: 'CNS (Side & Back of Skull): Temporal = Hearing · Occipital = Vision.', x: 215, y: 88, desc: 'Temporal Lobe receives auditory signals (CN VIII); Occipital Lobe = Primary Visual Cortex (damage → cortical blindness).' },
-          { id: 'b3', label: '3. Cerebellum & Brainstem (Medulla)', odia: 'ଅନୁମସ୍ତିଷ୍କ ଓ ମେଡୁଲା (Balance/BP)', loc: 'CNS (Base of Skull): Below Occipital Lobe · Above Spinal Cord.', x: 190, y: 150, desc: 'Cerebellum = Balance & coordination; Brainstem (Midbrain, Pons, Medulla) = Heart rate, breathing & origin of Cranial Nerves!' },
-          { id: 'b4', label: '4. 12 Pairs Cranial Nerves (CN I–XII)', odia: '୧୨ ଯୋଡ଼ା କପାଳ ସ୍ନାୟୁ (12 Pairs)', loc: 'PNS (Head & Neck): Exit from Brain/Brainstem.', x: 70, y: 150, desc: '12 Pairs total! Key exam ones: CN I (Olfactory-Smell), CN II (Optic-Vision), CN VII (Facial), CN VIII (Vestibulocochlear-Ear), CN X (Vagus-Longest cranial nerve!).' },
-          { id: 'b5', label: '5. Spinal Cord + 31 Pairs Spinal Nerves', odia: 'ମେରୁଦଣ୍ଡ ଓ ୩୧ ଯୋଡ଼ା ସ୍ନାୟୁ (8C+12T+5L+5S+1Co)', loc: 'PNS (Back/Vertebral Column): 8 Cervical + 12 Thoracic + 5 Lumbar + 5 Sacral + 1 Coccygeal.', x: 310, y: 125, desc: '31 Pairs Spinal Nerves total! Formula: C8, T12, L5, S5, Co1 = 31 pairs. Carry sensory signals UP to brain and motor commands DOWN to muscles!' }
+          { id: 'b1', label: '1. Frontal & Parietal Lobes (Cerebrum)', odia: 'ଅଗ୍ର ଓ ମଧ୍ୟ ମସ୍ତିଷ୍କ (Cerebrum)', loc: 'CNS (Inside Skull): Frontal = Motor/Speech · Parietal = Touch/Pain.', x: 135, y: 68, desc: 'Cerebrum = Largest part of brain! Frontal controls voluntary movement & Broca’s speech; Parietal processes touch, pain & temperature.' },
+          { id: 'b2', label: '2. Temporal & Occipital Lobes', odia: 'ପାର୍ଶ୍ୱ (ଶ୍ରବଣ) ଓ ପଶ୍ଚାତ୍ (ଦୃଷ୍ଟି) ଖଣ୍ଡ', loc: 'CNS (Side & Back of Skull): Temporal = Hearing · Occipital = Vision.', x: 190, y: 92, desc: 'Temporal Lobe receives auditory signals (CN VIII); Occipital Lobe = Primary Visual Cortex (damage → cortical blindness).' },
+          { id: 'b3', label: '3. Cerebellum & Brainstem (Medulla)', odia: 'ଅନୁମସ୍ତିଷ୍କ ଓ ମେଡୁଲା (Balance/BP)', loc: 'CNS (Base of Skull): Below Occipital Lobe · Above Spinal Cord.', x: 185, y: 128, desc: 'Cerebellum = Balance & coordination; Brainstem (Midbrain, Pons, Medulla) = Heart rate, breathing & origin of Cranial Nerves!' },
+          { id: 'b4', label: '4. 12 Pairs Cranial Nerves (CN I–XII)', odia: '୧୨ ଯୋଡ଼ା କପାଳ ସ୍ନାୟୁ (12 Pairs)', loc: 'PNS (Head & Neck): Exit from Brain/Brainstem.', x: 122, y: 125, desc: '12 Pairs total! Key exam ones: CN I (Olfactory-Smell), CN II (Optic-Vision), CN VII (Facial), CN VIII (Vestibulocochlear-Ear), CN X (Vagus-Longest cranial nerve!).' },
+          { id: 'b5', label: '5. Spinal Cord + 31 Pairs Spinal Nerves', odia: 'ମେରୁଦଣ୍ଡ ଓ ୩୧ ଯୋଡ଼ା ସ୍ନାୟୁ (8C+12T+5L+5S+1Co)', loc: 'PNS (Vertebral Column): 8 Cervical + 12 Thoracic + 5 Lumbar + 5 Sacral + 1 Coccygeal.', x: 162, y: 235, desc: '31 Pairs Spinal Nerves total! Formula: C8, T12, L5, S5, Co1 = 31 pairs. Carry sensory signals UP to brain and motor commands DOWN to muscles!' }
         ],
         svg: `
-          <svg viewBox="0 0 380 225" class="w-full max-w-md h-auto">
-            <rect x="8" y="10" width="364" height="205" rx="14" fill="#eef2ff" stroke="#c7d2fe"/>
-            <text x="190" y="26" text-anchor="middle" font-size="9" font-weight="700" fill="#3730a3">NERVOUS SYSTEM: BRAIN (CNS) + 12 CRANIAL & 31 SPINAL NERVES (PNS)</text>
-            <path d="M55,115 C45,65 90,38 155,38 C220,38 255,65 250,105 C248,128 220,132 195,128 C165,142 100,140 55,115 Z" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.5"/>
-            <text x="110" y="68" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f766e">Frontal / Parietal</text>
-            <text x="205" y="92" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f766e">Temporal/Occipital</text>
-            <ellipse cx="190" cy="148" rx="32" ry="16" fill="#ddd6fe" stroke="#6d28d9" stroke-width="2"/>
-            <text x="190" y="151" text-anchor="middle" font-size="7" font-weight="700" fill="#4c1d95">Cerebellum</text>
-            <rect x="20" y="135" width="95" height="36" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-            <text x="67" y="151" text-anchor="middle" font-size="7.5" font-weight="700" fill="#92400e">12 Pairs Cranial</text>
-            <text x="67" y="163" text-anchor="middle" font-size="7" fill="#78350f">CN I–XII (Vagus=X)</text>
-            <rect x="262" y="45" width="98" height="155" rx="10" fill="#ffe4e6" stroke="#be123c" stroke-width="2"/>
-            <text x="311" y="64" text-anchor="middle" font-size="8" font-weight="700" fill="#9f1239">Spinal Cord</text>
-            <text x="311" y="78" text-anchor="middle" font-size="7.5" font-weight="700" fill="#be123c">31 Pairs Nerves:</text>
-            <text x="311" y="94" text-anchor="middle" font-size="7.5" fill="#881337">Cervical: 8 pairs</text>
-            <text x="311" y="110" text-anchor="middle" font-size="7.5" fill="#881337">Thoracic: 12 pairs</text>
-            <text x="311" y="126" text-anchor="middle" font-size="7.5" fill="#881337">Lumbar: 5 pairs</text>
-            <text x="311" y="142" text-anchor="middle" font-size="7.5" fill="#881337">Sacral: 5 pairs</text>
-            <text x="311" y="158" text-anchor="middle" font-size="7.5" fill="#881337">Coccygeal: 1 pair</text>
-            <text x="311" y="182" text-anchor="middle" font-size="7.5" font-weight="700" fill="#9f1239">Total = 31 Pairs</text>
-            <path class="flow-animate" d="M158,150 L115,150 M222,148 L262,125" stroke="#4338ca" stroke-width="2.5" fill="none"/>
+          <svg viewBox="0 0 320 420" class="w-full max-w-[270px] h-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <image href="images/brain.jpg" x="0" y="0" width="320" height="420" preserveAspectRatio="xMidYMid meet" />
           </svg>
         `
       },
       skeletal: {
         badge: 'Skeletal System: 206 Bones (Longest & Shortest)',
         hotspots: [
-          { id: 'sk1', label: '1. Skull (22 Bones) & Stapes (Shortest Bone)', odia: 'ଖପୁରୀ (22 ଅସ୍ଥି) ଓ ଷ୍ଟେପିସ୍ (ସବୁଠାରୁ ଛୋଟ)', loc: 'Axial Skeleton (80): 8 Cranial + 14 Facial + 6 Ear Ossicles.', x: 75, y: 70, desc: 'SHORTEST / SMALLEST bone in human body = STAPES (middle ear)! Mandible (lower jaw) = ONLY movable skull bone.' },
-          { id: 'sk2', label: '2. Ribs (12 Pairs = 24) & Sternum', odia: 'ପଞ୍ଜରା ହାଡ଼ (12 ଯୋଡ଼ା = 24)', loc: 'Axial Skeleton: 7 True + 3 False + 2 Floating ribs.', x: 190, y: 70, desc: 'Ribs 1–7 (True) attach directly to Sternum; 8–10 (False) attach via costal cartilage; 11–12 (Floating) are free!' },
-          { id: 'sk3', label: '3. Vertebral Column (26 Adult / 33 Child)', odia: 'ମେରୁଦଣ୍ଡ ଅସ୍ଥି (26 ବୟସ୍କ / 33 ଶିଶୁ)', loc: 'Axial Skeleton: C7, T12, L5, Sacrum (5→1), Coccyx (4→1).', x: 305, y: 70, desc: 'Atlas (C1) supports skull ("Yes" joint); Axis (C2) allows rotation ("No" joint).' },
-          { id: 'sk4', label: '4. Femur (Longest & Strongest Bone)', odia: 'ଫିମର୍ (ସବୁଠାରୁ ଲମ୍ବା ଓ ଶକ୍ତ ଅସ୍ଥି)', loc: 'Appendicular Skeleton (126): Thigh bone (Hip to Knee).', x: 115, y: 165, desc: 'LONGEST & STRONGEST bone in the body = FEMUR! Knee cap = Patella (Sesamoid bone). Lower leg = Tibia + Fibula.' },
-          { id: 'sk5', label: '5. Upper Limb & Total 206 Bones', odia: 'ମୋଟ ୨୦୬ ଅସ୍ଥି (80 Axial + 126 Appendicular)', loc: 'Humerus (Arm), Radius & Ulna (Forearm), Clavicle (Collarbone).', x: 265, y: 165, desc: 'Adult Total = 206 Bones (Newborn = ~300 bones). Axial = 80, Appendicular = 126. Longest = Femur | Shortest = Stapes!' }
+          { id: 'sk1', label: '1. Skull (22 Bones) & Stapes (Shortest Bone)', odia: 'ଖପୁରୀ (22 ଅସ୍ଥି) ଓ ଷ୍ଟେପିସ୍ (ସବୁଠାରୁ ଛୋଟ)', loc: 'Axial Skeleton (80): 8 Cranial + 14 Facial + 6 Ear Ossicles.', x: 150, y: 48, desc: 'SHORTEST / SMALLEST bone in human body = STAPES (middle ear)! Mandible (lower jaw) = ONLY movable skull bone.' },
+          { id: 'sk2', label: '2. Ribs (12 Pairs = 24) & Sternum', odia: 'ପଞ୍ଜରା ହାଡ଼ (12 ଯୋଡ଼ା = 24)', loc: 'Axial Skeleton: 7 True + 3 False + 2 Floating ribs.', x: 125, y: 132, desc: 'Ribs 1–7 (True) attach directly to Sternum; 8–10 (False) attach via costal cartilage; 11–12 (Floating) are free!' },
+          { id: 'sk3', label: '3. Vertebral Column (26 Adult / 33 Child)', odia: 'ମେରୁଦଣ୍ଡ ଅସ୍ଥି (26 ବୟସ୍କ / 33 ଶିଶୁ)', loc: 'Axial Skeleton: C7, T12, L5, Sacrum (5→1), Coccyx (4→1).', x: 150, y: 175, desc: 'Atlas (C1) supports skull ("Yes" joint); Axis (C2) allows rotation ("No" joint).' },
+          { id: 'sk4', label: '4. Femur (Longest & Strongest Bone)', odia: 'ଫିମର୍ (ସବୁଠାରୁ ଲମ୍ବା ଓ ଶକ୍ତ ଅସ୍ଥି)', loc: 'Appendicular Skeleton (126): Thigh bone (Hip to Knee).', x: 122, y: 295, desc: 'LONGEST & STRONGEST bone in the body = FEMUR! Knee cap = Patella (Sesamoid bone). Lower leg = Tibia + Fibula.' },
+          { id: 'sk5', label: '5. Upper Limb & Total 206 Bones', odia: 'ମୋଟ ୨୦୬ ଅସ୍ଥି (80 Axial + 126 Appendicular)', loc: 'Humerus (Arm), Radius & Ulna (Forearm), Clavicle (Collarbone).', x: 222, y: 155, desc: 'Adult Total = 206 Bones (Newborn = ~300 bones). Axial = 80, Appendicular = 126. Longest = Femur | Shortest = Stapes!' }
         ],
         svg: `
-          <svg viewBox="0 0 380 225" class="w-full max-w-md h-auto">
-            <rect x="8" y="10" width="364" height="205" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
-            <text x="190" y="26" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">HUMAN SKELETON: 206 BONES (80 AXIAL + 126 APPENDICULAR)</text>
-            <rect x="22" y="42" width="105" height="62" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-            <text x="75" y="64" text-anchor="middle" font-size="8" font-weight="700" fill="#92400e">Skull (22) + Ear</text>
-            <text x="75" y="80" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Shortest: STAPES</text>
-            <rect x="138" y="42" width="105" height="62" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
-            <text x="190" y="64" text-anchor="middle" font-size="8" font-weight="700" fill="#0369a1">Ribs: 12 Pairs (24)</text>
-            <text x="190" y="80" text-anchor="middle" font-size="7" fill="#075985">7 True · 3 False · 2 Float</text>
-            <rect x="254" y="42" width="105" height="62" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
-            <text x="306" y="64" text-anchor="middle" font-size="8" font-weight="700" fill="#5b21b6">Spine: 26 Adult</text>
-            <text x="306" y="80" text-anchor="middle" font-size="7" fill="#4c1d95">(33 in Newborn)</text>
-            <rect x="35" y="132" width="145" height="66" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="2.5"/>
-            <text x="107" y="158" text-anchor="middle" font-size="8.5" font-weight="700" fill="#166534">Longest Bone: FEMUR</text>
-            <text x="107" y="176" text-anchor="middle" font-size="7.5" fill="#166534">Thigh Bone (Strongest)</text>
-            <rect x="200" y="132" width="145" height="66" rx="10" fill="#ffe4e6" stroke="#be123c" stroke-width="2"/>
-            <text x="272" y="158" text-anchor="middle" font-size="8.5" font-weight="700" fill="#9f1239">Total = 206 Bones</text>
-            <text x="272" y="176" text-anchor="middle" font-size="7.5" fill="#881337">80 Axial + 126 Appendicular</text>
+          <svg viewBox="0 0 300 440" class="w-full max-w-[270px] h-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <image href="images/skeletal.jpg" x="0" y="0" width="300" height="440" preserveAspectRatio="xMidYMid meet" />
           </svg>
         `
       },
       eye: {
         badge: 'Eye Defects: Myopia ↔ Hypermetropia Comparison',
         hotspots: [
-          { id: 'ey1', label: '1. Normal Vision (Emmetropia)', odia: 'ସାଧାରଣ ଦୃଷ୍ଟି (Retina ଉପରେ)', loc: 'Image focuses EXACTLY on Retina.', x: 190, y: 55, desc: 'Light rays converge directly on the Retina. Near point = 25 cm; Far point = Infinity (∞).' },
-          { id: 'ey2', label: '2. Myopia (Nearsightedness) → Concave (−) Lens', odia: 'ନିକଟଦୃଷ୍ଟି (Myopia) → ଅଵତଳ ଲେନ୍ସ', loc: 'Opposite (Antonym): Hypermetropia | Synonym: Short-sightedness.', x: 95, y: 145, desc: 'Near objects CLEAR, Far objects BLURRY! Image forms IN FRONT OF Retina (eyeball too long). Corrected by CONCAVE (−) diverging lens!' },
-          { id: 'ey3', label: '3. Hypermetropia (Farsightedness) → Convex (+) Lens', odia: 'ଦୂରଦୃଷ୍ଟି (Hypermetropia) → ଉତ୍ତଳ ଲେନ୍ସ', loc: 'Opposite (Antonym): Myopia | Synonym: Long-sightedness.', x: 285, y: 145, desc: 'Far objects CLEAR, Near objects BLURRY! Image forms BEHIND Retina (eyeball too short). Corrected by CONVEX (+) converging lens!' }
+          { id: 'ey1', label: '1. Normal Vision (Emmetropia)', odia: 'ସାଧାରଣ ଦୃଷ୍ଟି (Retina ଉପରେ)', loc: 'Left Eye: Image focuses EXACTLY on Retina.', x: 72, y: 112, desc: 'Light rays converge directly on the Retina. Near point = 25 cm; Far point = Infinity (∞).' },
+          { id: 'ey2', label: '2. Myopia (Nearsightedness) → Concave (−) Lens', odia: 'ନିକଟଦୃଷ୍ଟି (Myopia) → ଅଵତଳ ଲେନ୍ସ', loc: 'Middle Eye: Opposite (Antonym): Hypermetropia | Synonym: Short-sightedness.', x: 202, y: 112, desc: 'Near objects CLEAR, Far objects BLURRY! Image forms IN FRONT OF Retina (dashed). Corrected by CONCAVE (−) diverging lens ✓!' },
+          { id: 'ey3', label: '3. Hypermetropia (Farsightedness) → Convex (+) Lens', odia: 'ଦୂରଦୃଷ୍ଟି (Hypermetropia) → ଉତ୍ତଳ ଲେନ୍ସ', loc: 'Right Eye: Opposite (Antonym): Myopia | Synonym: Long-sightedness.', x: 332, y: 112, desc: 'Far objects CLEAR, Near objects BLURRY! Image forms BEHIND Retina (dashed). Corrected by CONVEX (+) converging lens ✓!' }
         ],
         svg: `
-          <svg viewBox="0 0 380 225" class="w-full max-w-md h-auto">
-            <rect x="8" y="10" width="364" height="205" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
-            <text x="190" y="26" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">SIDE-BY-SIDE: MYOPIA ↔ HYPERMETROPIA (WHICH LENS IS RIGHT?)</text>
-            <rect x="95" y="38" width="190" height="32" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
-            <text x="190" y="58" text-anchor="middle" font-size="8" font-weight="700" fill="#166534">Normal: Focus ON Retina (25 cm – ∞)</text>
-            <rect x="18" y="88" width="162" height="114" rx="10" fill="#ffe4e6" stroke="#be123c" stroke-width="2"/>
-            <text x="99" y="106" text-anchor="middle" font-size="8.5" font-weight="700" fill="#9f1239">MYOPIA (ନିକଟଦୃଷ୍ଟି)</text>
-            <text x="99" y="122" text-anchor="middle" font-size="7.5" fill="#881337">Near ✓ | Far ✗ (Blurry)</text>
-            <text x="99" y="138" text-anchor="middle" font-size="7.5" fill="#881337">Focus: BEFORE Retina</text>
-            <text x="99" y="158" text-anchor="middle" font-size="8" font-weight="700" fill="#0f766e">Fix: CONCAVE (−) Lens ✓</text>
-            <text x="99" y="185" text-anchor="middle" font-size="7" fill="#64748b">Antonym ↔ Hypermetropia</text>
-            <rect x="200" y="88" width="162" height="114" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
-            <text x="281" y="106" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0369a1">HYPERMETROPIA (ଦୂରଦୃଷ୍ଟି)</text>
-            <text x="281" y="122" text-anchor="middle" font-size="7.5" fill="#075985">Far ✓ | Near ✗ (Blurry)</text>
-            <text x="281" y="138" text-anchor="middle" font-size="7.5" fill="#075985">Focus: BEHIND Retina</text>
-            <text x="281" y="158" text-anchor="middle" font-size="8" font-weight="700" fill="#0f766e">Fix: CONVEX (+) Lens ✓</text>
-            <text x="281" y="185" text-anchor="middle" font-size="7" fill="#64748b">Antonym ↔ Myopia</text>
-            <path class="flow-animate" d="M180,145 L200,145" stroke="#475569" stroke-width="2.5"/>
+          <svg viewBox="0 0 400 225" class="w-full max-w-md h-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <image href="images/eye.jpg" x="0" y="0" width="400" height="225" preserveAspectRatio="xMidYMid meet" />
           </svg>
         `
       },
       gram: {
         badge: 'Gram Staining Flow (Microbiology)',
         hotspots: [
-          { id: 'g1', label: '1. Crystal Violet (Primary Stain)', odia: 'ପ୍ରଥମ ରଞ୍ଜକ (Prathama Ranjaka)', loc: 'Step 1 on heat-fixed smear. Next: Gram’s Iodine.', x: 60, y: 110, desc: 'Stains ALL bacteria (both Gram-positive and Gram-negative) purple initially for 1 minute.' },
-          { id: 'g2', label: '2. Gram’s Iodine (Mordant)', odia: 'ମୋର୍ଡାଣ୍ଟ / ସ୍ଥିରୀକରଣ (Mordant)', loc: 'Step 2. Before: Crystal Violet · Next: Acetone-Alcohol.', x: 145, y: 110, desc: 'Forms a large Crystal Violet–Iodine (CV-I) complex trapped inside thick peptidoglycan walls.' },
-          { id: 'g3', label: '3. Acetone-Alcohol (Decolorizer)', odia: 'ରଙ୍ଗ ଛଡ଼ାଉଥିବା ଦ୍ରବଣ (Decolorizer)', loc: 'Step 3 (10–20 sec). Critical differentiation step!', x: 230, y: 110, desc: 'Dissolves outer lipid membrane of Gram-negative bacteria so they lose purple color, while Gram-positive stay purple.' },
-          { id: 'g4', label: '4. Safranin (Counterstain)', odia: 'ଦ୍ୱିତୀୟ ରଞ୍ଜକ (Counterstain)', loc: 'Step 4 (30 sec) → Wash, dry & observe under 100x oil.', x: 315, y: 110, desc: 'Stains decolorized Gram-negative bacteria Pink/Red (e.g., E. coli, Pseudomonas), while Gram-positive remain Purple.' }
+          { id: 'g1', label: '1. Crystal Violet (Primary Stain)', odia: 'ପ୍ରଥମ ରଞ୍ଜକ (Prathama Ranjaka)', loc: 'Step 1 on heat-fixed smear. Next: Gram’s Iodine.', x: 56, y: 118, desc: 'Stains ALL bacteria (both Gram-positive and Gram-negative) purple initially for 1 minute.' },
+          { id: 'g2', label: '2. Gram’s Iodine (Mordant)', odia: 'ମୋର୍ଡାଣ୍ଟ / ସ୍ଥିରୀକରଣ (Mordant)', loc: 'Step 2. Before: Crystal Violet · Next: Acetone-Alcohol.', x: 124, y: 118, desc: 'Forms a large Crystal Violet–Iodine (CV-I) complex trapped inside thick peptidoglycan walls.' },
+          { id: 'g3', label: '3. Acetone-Alcohol (Decolorizer)', odia: 'ରଙ୍ଗ ଛଡ଼ାଉଥିବା ଦ୍ରବଣ (Decolorizer)', loc: 'Step 3 (10–20 sec). Critical differentiation step!', x: 190, y: 118, desc: 'Dissolves outer lipid membrane of Gram-negative bacteria so they lose purple color, while Gram-positive stay purple.' },
+          { id: 'g4', label: '4. Safranin (Counterstain) + Microscope', odia: 'ଦ୍ୱିତୀୟ ରଞ୍ଜକ (Counterstain)', loc: 'Step 4 (30 sec) → Purple = Gram+ Cocci | Pink = Gram− Bacilli.', x: 335, y: 115, desc: 'Stains decolorized Gram-negative bacteria Pink/Red (e.g., E. coli, Pseudomonas), while Gram-positive remain Purple.' }
         ],
         svg: `
-          <svg viewBox="0 0 380 200" class="w-full max-w-md h-auto">
-            <rect x="25" y="75" width="70" height="70" rx="12" fill="#ede9fe" stroke="#6d28d9" stroke-width="2.5"/>
-            <rect x="110" y="75" width="70" height="70" rx="12" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/>
-            <rect x="195" y="75" width="70" height="70" rx="12" fill="#f1f5f9" stroke="#475569" stroke-width="2.5"/>
-            <rect x="280" y="75" width="70" height="70" rx="12" fill="#ffe4e6" stroke="#be123c" stroke-width="2.5"/>
-            <path d="M95,110 L110,110 M180,110 L195,110 M265,110 L280,110" stroke="#334155" stroke-width="3"/>
+          <svg viewBox="0 0 400 225" class="w-full max-w-md h-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <image href="images/gram.jpg" x="0" y="0" width="400" height="225" preserveAspectRatio="xMidYMid meet" />
           </svg>
         `
       },
@@ -1461,79 +1409,44 @@
       heart: {
         badge: 'Heart Circulation Flow (Start → End)',
         hotspots: [
-          { id: 'h1', label: '1. SVC / IVC → Right Atrium', odia: 'ଡାହାଣ ଅଳିନ୍ଦ (Right Atrium)', loc: 'Step 1 (Start): Deoxygenated blood enters from body.', x: 65, y: 65, desc: 'Superior & Inferior Vena Cava bring deoxygenated blood from the whole body into the Right Atrium.' },
-          { id: 'h2', label: '2. Tricuspid Valve → Right Ventricle', odia: 'ଡାହାଣ ନିଳୟ (Right Ventricle)', loc: 'Step 2: Blood passes through Tricuspid Valve.', x: 65, y: 155, desc: 'Right Ventricle pumps deoxygenated blood upward through the Pulmonary Valve into the Pulmonary Artery.' },
-          { id: 'h3', label: '3. Lungs (Gas Exchange: CO₂ ↔ O₂)', odia: 'ଫୁସ୍‌ଫୁସ୍ (Lungs Oxygenation)', loc: 'Step 3: Pulmonary Artery → Lungs → Pulmonary Vein.', x: 190, y: 55, desc: 'Only artery carrying deoxygenated blood = Pulmonary Artery! Lungs oxygenate blood and return it via Pulmonary Veins.' },
-          { id: 'h4', label: '4. Left Atrium → Mitral (Bicuspid) Valve', odia: 'ବାମ ଅଳିନ୍ଦ (Left Atrium)', loc: 'Step 4: Oxygenated blood enters Left Atrium.', x: 310, y: 65, desc: 'Four Pulmonary Veins deliver bright red oxygenated blood into the Left Atrium, then through Bicuspid (Mitral) Valve.' },
-          { id: 'h5', label: '5. Left Ventricle → Aorta → Body', odia: 'ବାମ ନିଳୟ ଓ ମହାଧମନୀ (Aorta)', loc: 'Step 5 (End): Thickest chamber pumps to whole body.', x: 310, y: 155, desc: 'Left Ventricle has the thickest muscular wall; it pumps oxygenated blood through the Aortic Valve into the Aorta to all organs!' }
+          { id: 'h1', label: '1. SVC / IVC → Right Atrium', odia: 'ଡାହାଣ ଅଳିନ୍ଦ (Right Atrium)', loc: 'Step 1 (Start): Deoxygenated blood enters from body.', x: 152, y: 148, desc: 'Superior & Inferior Vena Cava bring deoxygenated blood from the whole body into the Right Atrium.' },
+          { id: 'h2', label: '2. Tricuspid Valve → Right Ventricle', odia: 'ଡାହାଣ ନିଳୟ (Right Ventricle)', loc: 'Step 2: Blood passes through Tricuspid Valve.', x: 165, y: 198, desc: 'Right Ventricle pumps deoxygenated blood upward through the Pulmonary Valve into the Pulmonary Artery.' },
+          { id: 'h3', label: '3. Lungs (Gas Exchange: CO₂ ↔ O₂)', odia: 'ଫୁସ୍‌ଫୁସ୍ (Lungs Oxygenation)', loc: 'Step 3: Pulmonary Artery → Lungs → Pulmonary Vein.', x: 275, y: 105, desc: 'Only artery carrying deoxygenated blood = Pulmonary Artery! Lungs oxygenate blood and return it via Pulmonary Veins.' },
+          { id: 'h4', label: '4. Left Atrium → Mitral (Bicuspid) Valve', odia: 'ବାମ ଅଳିନ୍ଦ (Left Atrium)', loc: 'Step 4: Oxygenated blood enters Left Atrium.', x: 225, y: 136, desc: 'Four Pulmonary Veins deliver bright red oxygenated blood into the Left Atrium, then through Bicuspid (Mitral) Valve.' },
+          { id: 'h5', label: '5. Left Ventricle → Aorta → Body', odia: 'ବାମ ନିଳୟ ଓ ମହାଧମନୀ (Aorta)', loc: 'Step 5 (End): Thickest chamber pumps to whole body.', x: 218, y: 192, desc: 'Left Ventricle has the thickest muscular wall; it pumps oxygenated blood through the Aortic Valve into the Aorta to all organs!' }
         ],
         svg: `
-          <svg viewBox="0 0 380 220" class="w-full max-w-md h-auto">
-            <rect x="10" y="12" width="360" height="196" rx="14" fill="#fff1f2" stroke="#fecdd3"/>
-            <text x="190" y="28" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9f1239">DOUBLE CIRCULATION FLOW: BODY → RIGHT HEART → LUNGS → LEFT HEART → BODY</text>
-            <rect x="25" y="45" width="90" height="45" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
-            <text x="70" y="71" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e40af">Right Atrium</text>
-            <rect x="25" y="135" width="90" height="45" rx="10" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="2"/>
-            <text x="70" y="161" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e40af">Right Ventricle</text>
-            <ellipse cx="190" cy="60" rx="45" ry="22" fill="#dcfce7" stroke="#15803d" stroke-width="2.5"/>
-            <text x="190" y="63" text-anchor="middle" font-size="9" font-weight="700" fill="#166534">Lungs (O₂)</text>
-            <rect x="265" y="45" width="90" height="45" rx="10" fill="#ffe4e6" stroke="#be123c" stroke-width="2"/>
-            <text x="310" y="71" text-anchor="middle" font-size="8.5" font-weight="700" fill="#9f1239">Left Atrium</text>
-            <rect x="265" y="135" width="90" height="45" rx="10" fill="#fecdd3" stroke="#be123c" stroke-width="2.5"/>
-            <text x="310" y="161" text-anchor="middle" font-size="8.5" font-weight="700" fill="#9f1239">Left Ventricle</text>
-            <path class="flow-animate" d="M70,90 L70,135 M115,150 Q150,110 155,75 M235,60 L265,60 M310,90 L310,135 M265,168 L115,168" stroke="#be123c" stroke-width="2.5" fill="none"/>
+          <svg viewBox="0 0 380 285" class="w-full max-w-md h-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <image href="images/heart.jpg" x="0" y="0" width="380" height="285" preserveAspectRatio="xMidYMid meet" />
           </svg>
         `
       },
       hematology: {
         badge: 'Blood Tubes & Centrifuge Flow',
         hotspots: [
-          { id: 'he1', label: '1. K2-EDTA (Lavender Top)', odia: 'EDTA ଟ୍ୟୁବ୍ (CBC / HbA1c)', loc: 'Step 1 (Sample): Chelates Calcium (Ca²⁺).', x: 60, y: 80, desc: 'Best for CBC, ESR, Blood Smear & HbA1c. Preserves cell morphology; never use for PT/aPTT or Electrolytes (K+).' },
-          { id: 'he2', label: '2. 3.2% Sod. Citrate (Light Blue)', odia: 'ସାଇଟ୍ରେଟ୍ ଟ୍ୟୁବ୍ (PT / aPTT)', loc: 'Step 2: 9:1 Blood-to-Anticoagulant ratio.', x: 140, y: 80, desc: 'Reversibly binds Ca²⁺. Mandatory 9:1 ratio for Coagulation tests (PT, aPTT, INR). 3.8% (1:4) used for Westergren ESR.' },
-          { id: 'he3', label: '3. NaF + K-Oxalate (Grey Top)', odia: 'ଫ୍ଲୋରାଇଡ୍ ଟ୍ୟୁବ୍ (Blood Sugar)', loc: 'Step 3: Inhibits Enolase enzyme (Glycolysis).', x: 220, y: 80, desc: 'Prevents RBCs from consuming glucose (glycolysis) in vitro. Standard tube for Fasting/PP Blood Glucose.' },
-          { id: 'he4', label: '4. Clot / Plain (Red / Yellow)', odia: 'ପ୍ଲେନ୍ ଟ୍ୟୁବ୍ (Serum Tests)', loc: 'Step 4: Clot 20 min → Centrifuge → Serum.', x: 300, y: 80, desc: 'No anticoagulant! Yields SERUM (lacks fibrinogen) for LFT, KFT, Lipid Profile, Widal & Serology.' },
-          { id: 'he5', label: '5. Centrifugation Layers (Start → End)', odia: 'ସେଣ୍ଟ୍ରିଫ୍ୟୁଜ୍ ସ୍ତର (Plasma/Buffy/RBC)', loc: 'Step 5 (End): Spin 3000 rpm × 5–10 min.', x: 190, y: 170, desc: 'Top (55%): Plasma/Serum (straw yellow) | Middle (<1%): Buffy Coat (WBC + Platelets) | Bottom (45%): Packed RBCs!' }
+          { id: 'he1', label: '1. K2-EDTA (Lavender Top)', odia: 'EDTA ଟ୍ୟୁବ୍ (CBC / HbA1c)', loc: 'Step 1 (Sample): Chelates Calcium (Ca²⁺).', x: 102, y: 85, desc: 'Best for CBC, ESR, Blood Smear & HbA1c. Preserves cell morphology; never use for PT/aPTT or Electrolytes (K+).' },
+          { id: 'he2', label: '2. 3.2% Sod. Citrate (Light Blue)', odia: 'ସାଇଟ୍ରେଟ୍ ଟ୍ୟୁବ୍ (PT / aPTT)', loc: 'Step 2: 9:1 Blood-to-Anticoagulant ratio.', x: 140, y: 85, desc: 'Reversibly binds Ca²⁺. Mandatory 9:1 ratio for Coagulation tests (PT, aPTT, INR). 3.8% (1:4) used for Westergren ESR.' },
+          { id: 'he3', label: '3. NaF + K-Oxalate (Grey Top)', odia: 'ଫ୍ଲୋରାଇଡ୍ ଟ୍ୟୁବ୍ (Blood Sugar)', loc: 'Step 3: Inhibits Enolase enzyme (Glycolysis).', x: 178, y: 85, desc: 'Prevents RBCs from consuming glucose (glycolysis) in vitro. Standard tube for Fasting/PP Blood Glucose.' },
+          { id: 'he4', label: '4. Clot / Plain (Red / Yellow)', odia: 'ପ୍ଲେନ୍ ଟ୍ୟୁବ୍ (Serum Tests)', loc: 'Step 4: Clot 20 min → Centrifuge → Serum.', x: 218, y: 85, desc: 'No anticoagulant! Yields SERUM (lacks fibrinogen) for LFT, KFT, Lipid Profile, Widal & Serology.' },
+          { id: 'he5', label: '5. Centrifugation Layers (Start → End)', odia: 'ସେଣ୍ଟ୍ରିଫ୍ୟୁଜ୍ ସ୍ତର (Plasma/Buffy/RBC)', loc: 'Step 5 (End): Spin 3000 rpm × 5–10 min.', x: 160, y: 245, desc: 'Top (55%): Plasma/Serum (straw yellow) | Middle (<1%): Buffy Coat (WBC + Platelets) | Bottom (45%): Packed RBCs!' }
         ],
         svg: `
-          <svg viewBox="0 0 380 220" class="w-full max-w-md h-auto">
-            <rect x="10" y="12" width="360" height="196" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
-            <text x="190" y="28" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f766e">VENIPUNCTURE → ANTICOAGULANT TUBES → CENTRIFUGE LAYERS</text>
-            <rect x="42" y="48" width="36" height="65" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.5"/>
-            <text x="60" y="85" text-anchor="middle" font-size="8" font-weight="700" fill="#5b21b6">EDTA</text>
-            <rect x="122" y="48" width="36" height="65" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
-            <text x="140" y="85" text-anchor="middle" font-size="8" font-weight="700" fill="#0369a1">Citrate</text>
-            <rect x="202" y="48" width="36" height="65" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="2.5"/>
-            <text x="220" y="85" text-anchor="middle" font-size="8" font-weight="700" fill="#334155">NaF</text>
-            <rect x="282" y="48" width="36" height="65" rx="6" fill="#ffe4e6" stroke="#dc2626" stroke-width="2.5"/>
-            <text x="300" y="85" text-anchor="middle" font-size="8" font-weight="700" fill="#b91c1c">Plain</text>
-            <path class="flow-animate" d="M60,113 L190,142 M140,113 L190,142 M220,113 L190,142 M300,113 L190,142" stroke="#0f766e" stroke-width="2" fill="none"/>
-            <rect x="75" y="142" width="230" height="52" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-            <text x="190" y="162" text-anchor="middle" font-size="8.5" font-weight="700" fill="#92400e">Top: Plasma/Serum (55%) | Mid: Buffy Coat | Bottom: RBC (45%)</text>
-            <text x="190" y="180" text-anchor="middle" font-size="8" fill="#78350f">Centrifuge 3000 RPM × 5–10 min</text>
+          <svg viewBox="0 0 320 320" class="w-full max-w-[290px] h-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <image href="images/hematology.jpg" x="0" y="0" width="320" height="320" preserveAspectRatio="xMidYMid meet" />
           </svg>
         `
       },
       bloodbank: {
         badge: 'ABO Typing & Crossmatch Flow',
         hotspots: [
-          { id: 'bb1', label: '1. Forward Grouping (Anti-A, Anti-B, Anti-D)', odia: 'ଫରୱାର୍ଡ ଗ୍ରୁପିଂ (RBC ପରୀକ୍ଷା)', loc: 'Step 1 (Start): Patient RBCs + Known Antisera.', x: 75, y: 80, desc: 'Detects antigens on patient RBCs. Anti-A (Blue), Anti-B (Yellow), Anti-D (Colorless). Agglutination = Antigen present!' },
-          { id: 'bb2', label: '2. Reverse Grouping (A-cells & B-cells)', odia: 'ରିଭର୍ସ ଗ୍ରୁପିଂ (Serum ପରୀକ୍ଷା)', loc: 'Step 2: Patient Serum + Known A & B cells.', x: 190, y: 80, desc: 'Confirms ABO antibodies in patient serum (Landsteiner’s Rule). Must match Forward grouping!' },
-          { id: 'bb3', label: '3. Major Crossmatch (Donor RBC + Patient Serum)', odia: 'ମେଜର କ୍ରସ୍‌ମ୍ୟାଚ୍', loc: 'Step 3: Mix Donor Cells + Recipient Serum.', x: 305, y: 80, desc: 'Most critical pre-transfusion check! Ensures recipient antibodies will NOT destroy donor RBCs. (Also test Minor crossmatch).' },
-          { id: 'bb4', label: '4. AHG (Coombs) & Safe Issue', odia: 'କୁମ୍ବସ୍ ପରୀକ୍ଷା ଓ ରକ୍ତ ପ୍ରଦାନ', loc: 'Step 4 (End): Incubate 37°C → Add AHG → No Clump = Safe!', x: 190, y: 165, desc: 'Indirect Coombs Test (ICT) detects incomplete IgG antibodies. Zero agglutination = Compatible & safe to transfuse!' }
+          { id: 'bb1', label: '1. Forward Grouping (Anti-A, Anti-B, Anti-D)', odia: 'ଫରୱାର୍ଡ ଗ୍ରୁପିଂ (RBC ପରୀକ୍ଷା)', loc: 'Step 1 (Start): Patient RBCs + Known Antisera.', x: 85, y: 185, desc: 'Detects antigens on patient RBCs. Anti-A (Blue), Anti-B (Yellow), Anti-D (Colorless). Agglutination = Antigen present!' },
+          { id: 'bb2', label: '2. Reverse Grouping (A-cells & B-cells)', odia: 'ରିଭର୍ସ ଗ୍ରୁପିଂ (Serum ପରୀକ୍ଷା)', loc: 'Step 2: Patient Serum + Known A & B cells.', x: 142, y: 200, desc: 'Confirms ABO antibodies in patient serum (Landsteiner’s Rule). Must match Forward grouping!' },
+          { id: 'bb3', label: '3. Major Crossmatch (Donor RBC + Patient Serum)', odia: 'ମେଜର କ୍ରସ୍‌ମ୍ୟାଚ୍', loc: 'Step 3: Mix Donor Cells + Recipient Serum.', x: 285, y: 145, desc: 'Most critical pre-transfusion check! Ensures recipient antibodies will NOT destroy donor RBCs. (Also test Minor crossmatch).' },
+          { id: 'bb4', label: '4. AHG (Coombs) & Safe Issue', odia: 'କୁମ୍ବସ୍ ପରୀକ୍ଷା ଓ ରକ୍ତ ପ୍ରଦାନ', loc: 'Step 4 (End): Incubate 37°C → Add AHG → No Clump = Safe!', x: 195, y: 92, desc: 'Indirect Coombs Test (ICT) detects incomplete IgG antibodies. Zero agglutination = Compatible & safe to transfuse!' }
         ],
         svg: `
-          <svg viewBox="0 0 380 220" class="w-full max-w-md h-auto">
-            <rect x="10" y="12" width="360" height="196" rx="14" fill="#fff1f2" stroke="#fda4af"/>
-            <text x="190" y="28" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9f1239">BLOOD BANK FLOW: FORWARD → REVERSE → CROSSMATCH → SAFE TRANSFUSION</text>
-            <rect x="25" y="48" width="100" height="60" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
-            <text x="75" y="82" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e40af">1. Forward Group</text>
-            <rect x="140" y="48" width="100" height="60" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-            <text x="190" y="82" text-anchor="middle" font-size="8.5" font-weight="700" fill="#b45309">2. Reverse Group</text>
-            <rect x="255" y="48" width="100" height="60" rx="10" fill="#ffe4e6" stroke="#dc2626" stroke-width="2"/>
-            <text x="305" y="82" text-anchor="middle" font-size="8.5" font-weight="700" fill="#991b1b">3. Major X-Match</text>
-            <path class="flow-animate" d="M125,78 L140,78 M240,78 L255,78 M305,108 L235,145" stroke="#be123c" stroke-width="2.5" fill="none"/>
-            <rect x="85" y="140" width="210" height="48" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="2.5"/>
-            <text x="190" y="168" text-anchor="middle" font-size="9" font-weight="700" fill="#166534">4. AHG (Coombs) → No Clump = Safe Issue ✓</text>
+          <svg viewBox="0 0 380 285" class="w-full max-w-md h-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <image href="images/bloodbank.jpg" x="0" y="0" width="380" height="285" preserveAspectRatio="xMidYMid meet" />
           </svg>
         `
       },
@@ -1563,25 +1476,14 @@
       bmw: {
         badge: 'Biomedical Waste 4-Bin Flow',
         hotspots: [
-          { id: 'bm1', label: '1. Yellow Bin (Infectious / Anatomical)', odia: 'ହଳଦିଆ ଡବା (ସଂକ୍ରାମକ ବର୍ଜ୍ୟ)', loc: 'Incineration / Deep Burial.', x: 60, y: 105, desc: 'Human/animal anatomical waste, soiled cotton/dressings, expired medicines, microbiology cultures & blood bags.' },
-          { id: 'bm2', label: '2. Red Bin (Contaminated Plastics)', odia: 'ଲାଲ୍ ଡବା (ପ୍ଲାଷ୍ଟିକ୍ / ଟ୍ୟୁବ୍)', loc: 'Autoclave → Shredding → Recycling.', x: 145, y: 105, desc: 'Recyclable contaminated plastics: IV tubing, catheters, syringes (WITHOUT needles!), vacutainers, gloves.' },
-          { id: 'bm3', label: '3. White Puncture-Proof (Sharps)', odia: 'ଧଳା ଡବା (ଛୁଞ୍ଚି ଓ ବ୍ଲେଡ୍)', loc: 'Autoclave/Dry Heat → Shredding/Encapsulation.', x: 230, y: 105, desc: 'Metal sharps ONLY: Needles, syringes with fixed needles, scalpels, blades, lancets.' },
-          { id: 'bm4', label: '4. Blue Box (Glassware & Implants)', odia: 'ନୀଳ ବାକ୍ସ (କାଚ ବୋତଲ ଓ ସ୍ଲାଇଡ୍)', loc: 'Disinfection → Recycling.', x: 315, y: 105, desc: 'Broken/unbroken glass vials, ampoules, microscopic slides, and metallic body implants.' }
+          { id: 'bm1', label: '1. Yellow Bin (Infectious / Anatomical)', odia: 'ହଳଦିଆ ଡବା (ସଂକ୍ରାମକ ବର୍ଜ୍ୟ)', loc: 'Incineration / Deep Burial.', x: 70, y: 115, desc: 'Human/animal anatomical waste, soiled cotton/dressings, expired medicines, microbiology cultures & blood bags.' },
+          { id: 'bm2', label: '2. Red Bin (Contaminated Plastics)', odia: 'ଲାଲ୍ ଡବା (ପ୍ଲାଷ୍ଟିକ୍ / ଟ୍ୟୁବ୍)', loc: 'Autoclave → Shredding → Recycling.', x: 156, y: 115, desc: 'Recyclable contaminated plastics: IV tubing, catheters, syringes (WITHOUT needles!), vacutainers, gloves.' },
+          { id: 'bm3', label: '3. White Puncture-Proof (Sharps)', odia: 'ଧଳା ଡବା (ଛୁଞ୍ଚି ଓ ବ୍ଲେଡ୍)', loc: 'Autoclave/Dry Heat → Shredding/Encapsulation.', x: 242, y: 132, desc: 'Metal sharps ONLY: Needles, syringes with fixed needles, scalpels, blades, lancets.' },
+          { id: 'bm4', label: '4. Blue Box (Glassware & Implants)', odia: 'ନୀଳ ବାକ୍ସ (କାଚ ବୋତଲ ଓ ସ୍ଲାଇଡ୍)', loc: 'Disinfection → Recycling.', x: 328, y: 115, desc: 'Broken/unbroken glass vials, ampoules, microscopic slides, and metallic body implants.' }
         ],
         svg: `
-          <svg viewBox="0 0 380 220" class="w-full max-w-md h-auto">
-            <rect x="10" y="12" width="360" height="196" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
-            <text x="190" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f766e">BMW SEGREGATION FLOW AT POINT OF GENERATION</text>
-            <rect x="25" y="55" width="70" height="100" rx="10" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
-            <text x="60" y="108" text-anchor="middle" font-size="9" font-weight="700" fill="#854d0e">YELLOW</text>
-            <rect x="110" y="55" width="70" height="100" rx="10" fill="#fecaca" stroke="#dc2626" stroke-width="2.5"/>
-            <text x="145" y="108" text-anchor="middle" font-size="9" font-weight="700" fill="#991b1b">RED</text>
-            <rect x="195" y="55" width="70" height="100" rx="10" fill="#ffffff" stroke="#475569" stroke-width="2.5"/>
-            <text x="230" y="108" text-anchor="middle" font-size="9" font-weight="700" fill="#1e293b">WHITE</text>
-            <rect x="280" y="55" width="70" height="100" rx="10" fill="#bfdbfe" stroke="#2563eb" stroke-width="2.5"/>
-            <text x="315" y="108" text-anchor="middle" font-size="9" font-weight="700" fill="#1e40af">BLUE</text>
-            <path class="flow-animate" d="M95,175 L285,175" stroke="#0f766e" stroke-width="2.5" fill="none"/>
-            <text x="190" y="192" text-anchor="middle" font-size="8" font-weight="700" fill="#0f766e">Segregate Immediately → Treat → Safe Disposal</text>
+          <svg viewBox="0 0 400 225" class="w-full max-w-md h-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <image href="images/bmw.jpg" x="0" y="0" width="400" height="225" preserveAspectRatio="xMidYMid meet" />
           </svg>
         `
       },
@@ -1609,24 +1511,14 @@
       endocrine: {
         badge: 'Endocrine Axis Flow (Brain → Glands)',
         hotspots: [
-          { id: 'en1', label: '1. Hypothalamus (Master Regulator)', odia: 'ହାଇପୋଥାଲାମସ୍', loc: 'Step 1 (Start): Releases TRH, CRH, GnRH.', x: 190, y: 55, desc: 'Links nervous system to endocrine system; sends releasing hormones to Pituitary.' },
-          { id: 'en2', label: '2. Pituitary Gland (Anterior & Posterior)', odia: 'ପିଟୁଇଟାରୀ ଗ୍ରନ୍ଥି (Master Gland)', loc: 'Step 2: Anterior (TSH, ACTH, GH) | Posterior (ADH, Oxytocin).', x: 190, y: 115, desc: 'Posterior pituitary stores ADH (Vasopressin) & Oxytocin made by Hypothalamus. Anterior secretes TSH, FSH, LH, GH, Prolactin.' },
-          { id: 'en3', label: '3. Thyroid (T3/T4) & Adrenal (Cortisol)', odia: 'ଥାଇରଏଡ୍ ଓ ଆଡ୍ରେନାଲ୍ ଗ୍ରନ୍ଥି', loc: 'Step 3: Target glands stimulated by TSH/ACTH.', x: 95, y: 175, desc: 'Thyroid regulates metabolism (Iodine needed for T3/T4). Adrenal Cortex makes Cortisol & Aldosterone; Medulla makes Adrenaline.' },
-          { id: 'en4', label: '4. Pancreas Islets (Insulin & Glucagon)', odia: 'ଅଗ୍ନାଶୟ (Insulin / Glucagon)', loc: 'Step 4 (End): Beta cells = Insulin | Alpha cells = Glucagon.', x: 285, y: 175, desc: 'Insulin lowers blood glucose (deficiency → Diabetes Mellitus); Glucagon raises blood glucose.' }
+          { id: 'en1', label: '1. Hypothalamus (Master Regulator)', odia: 'ହାଇପୋଥାଲାମସ୍', loc: 'Step 1 (Start): Releases TRH, CRH, GnRH.', x: 160, y: 52, desc: 'Links nervous system to endocrine system; sends releasing hormones to Pituitary.' },
+          { id: 'en2', label: '2. Pituitary Gland (Anterior & Posterior)', odia: 'ପିଟୁଇଟାରୀ ଗ୍ରନ୍ଥି (Master Gland)', loc: 'Step 2: Anterior (TSH, ACTH, GH) | Posterior (ADH, Oxytocin).', x: 160, y: 68, desc: 'Posterior pituitary stores ADH (Vasopressin) & Oxytocin made by Hypothalamus. Anterior secretes TSH, FSH, LH, GH, Prolactin.' },
+          { id: 'en3', label: '3. Thyroid (T3/T4) & Adrenal (Cortisol)', odia: 'ଥାଇରଏଡ୍ ଓ ଆଡ୍ରେନାଲ୍ ଗ୍ରନ୍ଥି', loc: 'Step 3: Target glands stimulated by TSH/ACTH.', x: 160, y: 125, desc: 'Thyroid regulates metabolism (Iodine needed for T3/T4). Adrenal Cortex makes Cortisol & Aldosterone; Medulla makes Adrenaline.' },
+          { id: 'en4', label: '4. Pancreas Islets (Insulin & Glucagon)', odia: 'ଅଗ୍ନାଶୟ (Insulin / Glucagon)', loc: 'Step 4 (End): Beta cells = Insulin | Alpha cells = Glucagon.', x: 168, y: 245, desc: 'Insulin lowers blood glucose (deficiency → Diabetes Mellitus); Glucagon raises blood glucose.' }
         ],
         svg: `
-          <svg viewBox="0 0 380 220" class="w-full max-w-md h-auto">
-            <rect x="10" y="12" width="360" height="196" rx="14" fill="#eef2ff" stroke="#c7d2fe"/>
-            <text x="190" y="28" text-anchor="middle" font-size="9.5" font-weight="700" fill="#3730a3">ENDOCRINE CASCADE: HYPOTHALAMUS → PITUITARY → TARGET GLANDS</text>
-            <rect x="125" y="38" width="130" height="34" rx="10" fill="#ddd6fe" stroke="#6d28d9" stroke-width="2"/>
-            <text x="190" y="59" text-anchor="middle" font-size="8.5" font-weight="700" fill="#4c1d95">1. Hypothalamus</text>
-            <rect x="125" y="96" width="130" height="36" rx="10" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
-            <text x="190" y="118" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0369a1">2. Pituitary Gland</text>
-            <rect x="35" y="156" width="120" height="38" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-            <text x="95" y="179" text-anchor="middle" font-size="8.5" font-weight="700" fill="#b45309">3. Thyroid & Adrenal</text>
-            <rect x="225" y="156" width="120" height="38" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
-            <text x="285" y="179" text-anchor="middle" font-size="8.5" font-weight="700" fill="#166534">4. Pancreas (Insulin)</text>
-            <path class="flow-animate" d="M190,72 L190,96 M165,132 L110,156 M215,132 L270,156" stroke="#4338ca" stroke-width="2.5" fill="none"/>
+          <svg viewBox="0 0 320 420" class="w-full max-w-[270px] h-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <image href="images/endocrine.jpg" x="0" y="0" width="320" height="420" preserveAspectRatio="xMidYMid meet" />
           </svg>
         `
       },
@@ -4462,6 +4354,130 @@
         document.getElementById('sel-pop-odia').textContent = match ? match.od : 'Offline: Check Odia Dictionary tab.';
       }
     }
+
+    // ==================== FLOATING "COACH" REAL-TIME DOUBT SOLVER ====================
+    const COACH_IMAGE_MAP = [
+      { key: 'kidney', img: 'images/kidney.jpg', title: 'Kidney & Nephron Flow', words: ['kidney', 'nephron', 'glomerulus', 'gfr', 'pct', 'dct', 'henle', 'urine', 'renal', 'ureter', 'adh'] },
+      { key: 'brain', img: 'images/brain.jpg', title: 'Nervous System (Brain + 12 Cranial & 31 Spinal Nerves)', words: ['nervous', 'brain', 'cranial', 'spinal', 'nerve', 'cerebrum', 'cerebellum', 'medulla', 'vagus', 'lobe', 'neuron'] },
+      { key: 'skeletal', img: 'images/skeletal.jpg', title: 'Skeletal System (206 Bones: Femur & Stapes)', words: ['bone', 'bones', 'skeletal', 'skeleton', 'femur', 'stapes', 'skull', 'rib', 'ribs', 'vertebra', 'spine', 'joint'] },
+      { key: 'heart', img: 'images/heart.jpg', title: 'Heart & Lungs Circulation', words: ['heart', 'atrium', 'ventricle', 'aorta', 'pulmonary', 'cardiac', 'circulation', 'valve', 'tricuspid', 'mitral', 'lung'] },
+      { key: 'digestive', img: 'images/digestive.jpg', title: 'Digestive System (Mouth → Excretion)', words: ['digestive', 'stomach', 'intestine', 'esophagus', 'pharynx', 'liver', 'bile', 'amylase', 'pepsin', 'rectum', 'colon'] },
+      { key: 'ear', img: 'images/ear.jpg', title: 'Ear Anatomy (Outer, Middle & Inner)', words: ['ear', 'pinna', 'tympanic', 'eardrum', 'ossicle', 'malleus', 'incus', 'cochlea', 'eustachian', 'hearing'] },
+      { key: 'eye', img: 'images/eye.jpg', title: 'Eye Defects: Myopia ↔ Hypermetropia', words: ['eye', 'myopia', 'hypermetropia', 'hyperopia', 'concave', 'convex', 'retina', 'lens', 'vision', 'nearsighted', 'farsighted'] },
+      { key: 'endocrine', img: 'images/endocrine.jpg', title: 'Endocrine Glands (Pituitary, Thyroid, Adrenal, Pancreas)', words: ['endocrine', 'pituitary', 'hypothalamus', 'thyroid', 'adrenal', 'pancreas', 'insulin', 'glucagon', 'hormone', 'cortisol'] },
+      { key: 'hematology', img: 'images/hematology.jpg', title: 'Vacutainer Tubes & Centrifuge Layers', words: ['edta', 'citrate', 'naf', 'fluoride', 'tube', 'vial', 'vacutainer', 'centrifuge', 'buffy', 'plasma', 'serum', 'cbc', 'esr', 'hba1c'] },
+      { key: 'bloodbank', img: 'images/bloodbank.jpg', title: 'Blood Bank ABO/Rh Typing & Crossmatch', words: ['abo', 'rh', 'blood group', 'blood bank', 'crossmatch', 'coombs', 'ahg', 'transfusion', 'agglutination'] },
+      { key: 'bmw', img: 'images/bmw.jpg', title: 'Biomedical Waste 4-Bin Segregation', words: ['bmw', 'biomedical waste', 'yellow bin', 'red bin', 'white', 'sharps', 'blue box', 'waste'] },
+      { key: 'gram', img: 'images/gram.jpg', title: 'Gram Staining Procedure', words: ['gram', 'crystal violet', 'safranin', 'decolorizer', 'iodine', 'mordant', 'bacteria', 'cocci', 'bacilli'] }
+    ];
+
+    function findCoachVisual(queryText) {
+      const q = (queryText || '').toLowerCase();
+      return COACH_IMAGE_MAP.find(item => item.words.some(w => q.includes(w))) || null;
+    }
+
+    function openDiagramInStudio(key) {
+      const drawer = document.getElementById('coach-drawer');
+      if (drawer) drawer.classList.add('hidden');
+      switchTab('studio');
+      if (typeof renderDiagramByKey === 'function') renderDiagramByKey(key);
+    }
+
+    async function askCoachQuestion(rawQ) {
+      const q = (rawQ || '').trim();
+      if (!q) return;
+      const msgBox = document.getElementById('coach-messages');
+      const input = document.getElementById('coach-input');
+      if (input) input.value = '';
+
+      // User message bubble
+      const userDiv = document.createElement('div');
+      userDiv.className = 'flex justify-end';
+      userDiv.innerHTML = `<div class="bg-indigo-600 text-white rounded-2xl rounded-br-sm px-3.5 py-2 max-w-[85%] text-xs shadow-xs">${q.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`;
+      msgBox.appendChild(userDiv);
+
+      // Loading bubble
+      const botDiv = document.createElement('div');
+      botDiv.className = 'bg-white border border-slate-200 rounded-2xl rounded-bl-sm p-3 max-w-[95%] space-y-2 shadow-xs';
+      botDiv.innerHTML = `<div class="flex items-center gap-2 text-xs font-semibold text-indigo-700"><span>✨ Coach is thinking...</span></div>`;
+      msgBox.appendChild(botDiv);
+      msgBox.scrollTop = msgBox.scrollHeight;
+
+      const lang = (document.getElementById('coach-lang')?.value) || 'BOTH';
+      const visual = findCoachVisual(q);
+
+      const langRule = lang === 'OD'
+        ? 'Respond primarily in clear, accurate Odia script (ଓଡ଼ିଆ) with standard English medical/math terms in parentheses.'
+        : lang === 'EN'
+        ? 'Respond clearly and accurately in simple English with step-by-step points.'
+        : 'Provide: 1) Clear, accurate English answer (concise bullet points or step-by-step calculation) AND 2) ଓଡ଼ିଆ ଅର୍ଥ / ସାରାଂଶ (accurate Odia explanation in 2-3 clear lines).';
+
+      const prompt = `You are an expert OSSSC Lab Technician & Competitive Exam Coach (covering Medical/Anatomy/Physiology, DMLT Lab Practicals, HSC Arithmetic Maths, and English Grammar/Vocab).
+Be 100% factually accurate and never guess or invent false facts. If it is a Math problem, show the exact step-by-step calculation. If it is English, show the rule + example. If it is Medical/Lab, give exact exam values/methods.
+${langRule}
+
+Student Question: ${q}`;
+
+      try {
+        const aiReply = await callGeminiRaw(prompt);
+        const visualHtml = visual ? `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1.5 mt-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-teal-800">📸 ${visual.title}</span>
+              <button onclick="openDiagramInStudio('${visual.key}')" class="text-[10px] font-bold bg-teal-700 hover:bg-teal-800 text-white px-2 py-0.5 rounded">Open Animated Flow →</button>
+            </div>
+            <img src="${visual.img}" alt="${visual.title}" class="w-full max-h-44 object-contain rounded-lg bg-white border border-slate-100" />
+          </div>
+        ` : '';
+
+        if (aiReply) {
+          botDiv.innerHTML = `
+            <div class="text-[11px] font-bold text-indigo-800 flex items-center gap-1">✨ Coach Answer</div>
+            <div class="text-xs text-slate-800 whitespace-pre-line leading-relaxed">${aiReply.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+            ${visualHtml}
+          `;
+        } else {
+          botDiv.innerHTML = `
+            <div class="text-xs text-rose-700 font-semibold">Live AI is unavailable right now (check Netlify GEMINI_API_KEY env or internet).</div>
+            ${visualHtml}
+          `;
+        }
+      } catch (e) {
+        botDiv.innerHTML = `<div class="text-xs text-rose-700 font-semibold">Error contacting Coach AI. Please try again.</div>`;
+      }
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    (function initCoachWidget() {
+      const fab = document.getElementById('btn-coach-fab');
+      const drawer = document.getElementById('coach-drawer');
+      const closeBtn = document.getElementById('btn-coach-close');
+      const clearBtn = document.getElementById('btn-coach-clear');
+      const sendBtn = document.getElementById('btn-coach-send');
+      const input = document.getElementById('coach-input');
+      if (!fab || !drawer) return;
+
+      fab.addEventListener('click', () => {
+        drawer.classList.toggle('hidden');
+        if (!drawer.classList.contains('hidden') && input) input.focus();
+      });
+      if (closeBtn) closeBtn.addEventListener('click', () => drawer.classList.add('hidden'));
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          document.getElementById('coach-messages').innerHTML = `
+            <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-1 shadow-xs">
+              <div class="font-bold text-indigo-900 text-xs">👋 Chat cleared! Ask your next doubt.</div>
+            </div>
+          `;
+        });
+      }
+      if (sendBtn) sendBtn.addEventListener('click', () => askCoachQuestion(input.value));
+      if (input) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') askCoachQuestion(input.value); });
+      document.querySelectorAll('.coach-chip').forEach(chip => {
+        chip.addEventListener('click', () => askCoachQuestion(chip.dataset.q));
+      });
+      if (window.lucide) lucide.createIcons();
+    })();
 
   </script>
 </body>
