@@ -129,6 +129,11 @@
           <i data-lucide="flask-conical" class="w-4 h-4 text-teal-700"></i>
           <span>Lab Values</span>
         </button>
+        <button data-tab="book" class="nav-tab tab-inactive flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">
+          <i data-lucide="book-open" class="w-4 h-4 text-emerald-700"></i>
+          <span>Complete Book</span>
+          <span id="badge-book-page" class="ml-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.5 rounded-full">P1</span>
+        </button>
         <button data-tab="history" class="nav-tab tab-inactive flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">
           <i data-lucide="history" class="w-4 h-4"></i>
           <span>Attempt History</span>
@@ -1056,6 +1061,65 @@
       </div>
     </section>
 
+    <!-- ==================== TAB 13: COMPLETE DMLT & OSSSC BOOK (AUTO-RESUME) ==================== -->
+    <section id="view-book" class="view-section hidden space-y-5 fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                📖 Complete DMLT & OSSSC LT Book
+              </span>
+              <span id="book-resume-badge" class="text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-0.5 rounded-full">
+                Resumed: Page 1 of 20
+              </span>
+            </div>
+            <h2 id="book-chapter-title" class="text-base sm:text-lg font-extrabold text-slate-900">Page 1: Loading...</h2>
+            <p id="book-last-read-label" class="text-xs text-slate-500">Auto-saves your reading page so tomorrow you resume right where you stopped.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="book-page-select" class="text-xs font-semibold border border-slate-300 rounded-xl px-3 py-2 bg-white max-w-full sm:max-w-xs" title="Switch to any old or new page"></select>
+            <button id="btn-book-ask-coach" class="inline-flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
+              ✨ Ask Coach
+            </button>
+          </div>
+        </div>
+
+        <!-- Overall Book Progress Bar -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
+            <span id="book-progress-text">0 / 20 Pages Completed (0%)</span>
+            <span id="book-furthest-text" class="text-teal-800">Furthest Read: Page 1</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+            <div id="book-progress-bar" class="h-full bg-emerald-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Book Page Content Reader -->
+        <div id="book-page-content" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4 text-xs sm:text-sm text-slate-800 leading-relaxed"></div>
+
+        <!-- Bottom Prev / Mark Read / Next Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button id="btn-book-prev" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
+            ← Previous Page
+          </button>
+          <button id="btn-book-mark-read" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+            ✓ Mark Page Read & Save
+          </button>
+          <button id="btn-book-next" class="px-4 py-2 rounded-xl text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white transition">
+            Next Page →
+          </button>
+        </div>
+
+        <!-- Quick Page Index Pills (Switch to any Old Page Anytime) -->
+        <details class="bg-slate-50 border border-slate-200 rounded-xl p-3.5" open>
+          <summary class="text-xs font-bold text-slate-700 cursor-pointer">📚 All Pages Index (Click any old/new page to switch)</summary>
+          <div id="book-page-pills" class="flex flex-wrap gap-1.5 mt-3"></div>
+        </details>
+      </div>
+    </section>
+
   </main>
 
   <!-- Floating "Select Any Text -> Instant Odia Meaning" Popover -->
@@ -1765,6 +1829,7 @@
         customWords: [],
         customFormulas: [],
         customLabValues: [],
+        bookProgress: { currentPage: 0, maxPageReached: 0, completedPages: {}, lastReadAt: '' },
         timedSessionLogs: [],
         geminiApiKey: ''
       };
@@ -1854,6 +1919,7 @@
       renderDictionary();
       renderMathSheet();
       renderLabValues();
+      renderBookPage();
       const ht = document.getElementById('header-timer');
       if (ht) ht.textContent = `${String(Math.floor((state.studySeconds || 0) / 60)).padStart(2, '0')}:${String((state.studySeconds || 0) % 60).padStart(2, '0')}`;
       if (userObj.role === 'admin') renderAdminPanel();
@@ -1988,6 +2054,7 @@
       if (tabName === 'dictionary') renderDictionary();
       if (tabName === 'math') renderMathSheet();
       if (tabName === 'labvalues') renderLabValues();
+      if (tabName === 'book') renderBookPage();
       if (tabName === 'admin') renderAdminPanel();
     }
 
@@ -2067,27 +2134,14 @@
       const aiBox = document.getElementById('diagram-ai-box');
       if (aiBox) { aiBox.classList.add('hidden'); aiBox.innerHTML = ''; }
 
-      // Inject animated flow path (if not already present) + numbered interactive SVG pins at (h.x, h.y)
-      const flowPoints = diagram.hotspots.map(h => `${h.x},${h.y}`).join(' ');
-      const autoFlowLine = !diagram.svg.includes('flow-animate') && diagram.hotspots.length > 1
-        ? `<polyline class="flow-animate" points="${flowPoints}" fill="none" stroke="#0f766e" stroke-width="2" opacity="0.65" />`
-        : '';
-      const pinsSvg = diagram.hotspots.map((h, i) => `
-        <g class="diagram-pin cursor-pointer" data-hid="${h.id}" data-idx="${i}">
-          <circle cx="${h.x}" cy="${h.y}" r="11" fill="${i === 0 ? '#f59e0b' : '#0f766e'}" stroke="#ffffff" stroke-width="2" class="${i === 0 ? 'pin-active' : ''}" />
-          <text x="${h.x}" y="${h.y + 3.5}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ffffff" pointer-events="none">${i + 1}</text>
-        </g>
-      `).join('');
-      const enhancedSvg = diagram.svg.replace('</svg>', `${autoFlowLine}${pinsSvg}</svg>`);
-
       const box = document.getElementById('studio-diagram-box');
       box.innerHTML = `
         <div class="relative w-full max-w-md mx-auto space-y-2.5">
-          ${enhancedSvg}
+          ${diagram.svg}
           <div class="flex items-center justify-center flex-wrap gap-1 text-[10px] font-bold text-teal-800 bg-teal-50 border border-teal-200 rounded-lg px-2 py-1">
             <span>FLOW:</span>
             ${diagram.hotspots.map((h, idx) => `
-              <span class="flow-step-chip px-1.5 py-0.5 rounded ${idx === 0 ? 'bg-amber-400 text-slate-900' : 'bg-white text-slate-600'}" data-idx="${idx}">Step ${idx + 1}</span>
+              <button type="button" class="flow-step-chip cursor-pointer px-1.5 py-0.5 rounded ${idx === 0 ? 'bg-amber-400 text-slate-900' : 'bg-white text-slate-600 hover:bg-amber-100'}" data-idx="${idx}">Step ${idx + 1}</button>
               ${idx < diagram.hotspots.length - 1 ? '<span class="text-teal-600">→</span>' : ''}
             `).join('')}
           </div>
@@ -2112,20 +2166,16 @@
             ? 'hotspot-pill text-[11px] font-bold px-2.5 py-1 rounded-full border bg-amber-400 text-slate-900 border-amber-500 transition'
             : 'hotspot-pill text-[11px] font-bold px-2.5 py-1 rounded-full border bg-white text-slate-700 border-slate-300 hover:bg-teal-50 transition';
         });
-        box.querySelectorAll('.diagram-pin circle').forEach((c, cIdx) => {
-          c.setAttribute('fill', cIdx === idx ? '#f59e0b' : '#0f766e');
-          if (cIdx === idx) c.classList.add('pin-active'); else c.classList.remove('pin-active');
-        });
         box.querySelectorAll('.flow-step-chip').forEach((ch, cIdx) => {
           ch.className = cIdx === idx
-            ? 'flow-step-chip px-1.5 py-0.5 rounded bg-amber-400 text-slate-900 font-extrabold'
-            : 'flow-step-chip px-1.5 py-0.5 rounded bg-white text-slate-600';
+            ? 'flow-step-chip cursor-pointer px-1.5 py-0.5 rounded bg-amber-400 text-slate-900 font-extrabold'
+            : 'flow-step-chip cursor-pointer px-1.5 py-0.5 rounded bg-white text-slate-600 hover:bg-amber-100';
         });
       };
 
       if (diagram.hotspots.length > 0) showHotspot(diagram.hotspots[0], 0);
 
-      box.querySelectorAll('.hotspot-pill, .diagram-pin').forEach(el => {
+      box.querySelectorAll('.hotspot-pill, .flow-step-chip').forEach(el => {
         el.addEventListener('click', () => {
           const idx = parseInt(el.dataset.idx, 10) || 0;
           const found = diagram.hotspots[idx];
@@ -3182,6 +3232,32 @@
       document.getElementById('lab-search').addEventListener('input', renderLabValues);
       document.getElementById('lab-cat').addEventListener('change', renderLabValues);
       document.getElementById('lab-lang').addEventListener('change', renderLabValues);
+      document.getElementById('book-page-select').addEventListener('change', (e) => goToBookPage(parseInt(e.target.value, 10) || 0));
+      document.getElementById('btn-book-prev').addEventListener('click', () => goToBookPage((state.bookProgress?.currentPage || 0) - 1));
+      document.getElementById('btn-book-next').addEventListener('click', () => {
+        const curr = state.bookProgress?.currentPage || 0;
+        if (state.bookProgress) {
+          state.bookProgress.completedPages = state.bookProgress.completedPages || {};
+          state.bookProgress.completedPages[curr] = true;
+        }
+        goToBookPage(curr + 1);
+      });
+      document.getElementById('btn-book-mark-read').addEventListener('click', () => {
+        state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, completedPages: {}, lastReadAt: '' };
+        const curr = state.bookProgress.currentPage || 0;
+        state.bookProgress.completedPages[curr] = true;
+        state.bookProgress.lastReadAt = new Date().toLocaleString();
+        saveState();
+        renderBookPage();
+        showToast(`Page ${curr + 1} marked as Read & saved!`);
+      });
+      document.getElementById('btn-book-ask-coach').addEventListener('click', () => {
+        const curr = state.bookProgress?.currentPage || 0;
+        const page = BOOK_PAGES[curr] || BOOK_PAGES[0];
+        const drawer = document.getElementById('coach-drawer');
+        if (drawer) drawer.classList.remove('hidden');
+        askCoachQuestion(`Explain Page ${curr + 1} (${page.title}) in simple English and Odia with 2 exam MCQs.`);
+      });
       document.getElementById('btn-add-lab').addEventListener('click', () => {
         const name = document.getElementById('new-lab-name').value.trim();
         const val = document.getElementById('new-lab-val').value.trim();
@@ -3223,6 +3299,7 @@
             renderDictionary();
             renderMathSheet();
             renderLabValues();
+            renderBookPage();
             showToast('Progress backup restored successfully!');
           } catch (err) {
             showToast('Invalid backup JSON file.');
@@ -4478,6 +4555,294 @@ Student Question: ${q}`;
       });
       if (window.lucide) lucide.createIcons();
     })();
+
+    // ==================== COMPLETE DMLT & OSSSC LAB TECHNICIAN BOOK (20 PAGES) ====================
+    const BOOK_PAGES = [
+      {
+        subject: 'Exam Strategy',
+        title: 'Page 1: OSSSC Lab Technician 2026 Blueprint & 85%+ Strategy',
+        odia: 'ପରୀକ୍ଷା ଯୋଜନା: ମୋଟ ୧୦୦ ପ୍ରଶ୍ନ (DMLT 60 + Practical 25 + Arithmetic 10 + English 5)',
+        sections: [
+          { h: '1. Written Exam Pattern', p: 'Total 100 MCQs · 100 Marks · 120 Minutes · Negative Marking: -0.25 per wrong answer (0 for blank). Minimum qualifying: 35% (General/SEBC), 30% (SC/ST/PwD).' },
+          { h: '2. Exact Subject Weightage', p: 'DMLT Technical = 60 Qs (Biochemistry ~21, Anatomy & Physiology ~20, Histopathology ~15, Hematology/Microbiology). Practical Skills = 25 Qs (Autoclave, BMW, Urine, Tubes, Parasitology, Computer). Arithmetic (HSC) = 10 Qs. English (HSC) = 5 Qs.' },
+          { h: '3. Tie-Break & Golden Rule', p: 'Tie-Break 1: Higher % in DMLT. Never guess blindly because 4 wrong answers cancel 1 full correct mark!' }
+        ]
+      },
+      {
+        subject: 'Biochemistry',
+        title: 'Page 2: Carbohydrates, Renal Glycosuria & HbA1c',
+        odia: 'ଶର୍କରା, ମୂତ୍ରରେ ଶର୍କରା (180 mg/dL) ଏବଂ HbA1c (EDTA ରକ୍ତ)',
+        sections: [
+          { h: '1. Classification & Reducing Sugars', p: 'Monosaccharides (Glucose, Fructose, Galactose) and Disaccharides (Maltose, Lactose) are Reducing Sugars (positive Benedict’s test). Sucrose is a NON-reducing sugar.' },
+          { h: '2. Renal Threshold & Glycosuria', p: 'Normal Renal Threshold for Glucose = 180 mg/dL. When blood glucose > 180 mg/dL, glucose spills into urine (Diabetes Mellitus). Renal Glycosuria = glucose in urine despite normal blood glucose (defective PCT reabsorption). Essential Pentosuria = L-xylulose in urine (harmless).' },
+          { h: '3. Glucose Collection & HbA1c', p: 'Blood Sugar tube = Grey top (NaF + K-Oxalate; NaF inhibits Enolase enzyme in glycolysis). HbA1c = 3-month average glucose control; ALWAYS collected in Lavender EDTA Whole Blood (normal < 5.7%, Diabetes ≥ 6.5%).' }
+        ]
+      },
+      {
+        subject: 'Biochemistry',
+        title: 'Page 3: Lipids, Lipoproteins & Cardiac Markers',
+        odia: 'ଲିପିଡ୍, କୋଲେଷ୍ଟେରଲ୍ ଏବଂ ହୃଦ୍‌ରୋଗ ମାର୍କର (Troponin, CK-MB)',
+        sections: [
+          { h: '1. Lipoproteins & Lipid Profile', p: 'Chylomicrons = transport dietary triglycerides. VLDL = endogenous TG. LDL = "Bad Cholesterol" (deposits in arteries). HDL = "Good Cholesterol" (reverse cholesterol transport to liver; > 40 mg/dL desirable). Friedewald formula: LDL = Total Chol − HDL − (TG/5).' },
+          { h: '2. Cardiac Biomarkers (MI / Heart Attack)', p: 'Myoglobin = Earliest marker to rise (1–3 hrs) but non-specific. CK-MB = rises 4–6 hrs, peaks 24 hrs, returns to normal in 48–72 hrs (useful for re-infarction). Troponin I / T = Most SPECIFIC & Gold Standard cardiac marker (stays elevated 7–10 days).' }
+        ]
+      },
+      {
+        subject: 'Biochemistry',
+        title: 'Page 4: Proteins & Clinical Enzymes (GGT, ALP, ACP, LDH)',
+        odia: 'ପ୍ରୋଟିନ୍ (Biuret) ଓ ଏନଜାଇମ୍ (GGT, ALP, ACP, SGOT/SGPT)',
+        sections: [
+          { h: '1. Protein Estimation Methods', p: 'Biuret Method = routine serum total protein (peptide bonds react with Cu²⁺ in alkaline medium → violet color at 540 nm). Kjeldahl Method = reference method measuring nitrogen (Protein = N × 6.25). BCG (Bromocresol Green) = Albumin.' },
+          { h: '2. Liver & Bone Enzymes', p: 'ALT (SGPT) = more specific for liver parenchymal damage than AST (SGOT). ALP = rises in obstructive jaundice & bone disease (Paget’s). GGT = most sensitive & specific marker for Cholestasis (bile blockage) and Chronic Alcoholism!' },
+          { h: '3. Prostate & Pancreas Enzymes', p: 'Tartrate-labile Acid Phosphatase (ACP) = elevated in Prostatic Carcinoma. Amylase & Lipase = elevated in Acute Pancreatitis (Lipase is more specific & stays elevated longer).' }
+        ]
+      },
+      {
+        subject: 'Biochemistry',
+        title: 'Page 5: Vitamins, Minerals, Uric Acid, Urea & Creatinine',
+        odia: 'ଭିଟାମିନ୍ (C, D, K), ୟୁରିକ୍ ଏସିଡ୍ (Uricase), ୟୁରିଆ ଓ କ୍ରିଏଟିନିନ୍',
+        sections: [
+          { h: '1. Essential Vitamins for OSSSC', p: 'Vitamin C (Ascorbic Acid) = collagen synthesis; deficiency causes Scurvy (bleeding gums). Vitamin D (active form: Calcitriol / 1,25-(OH)₂D₃ formed in kidney) = Ca²⁺ absorption; deficiency causes Rickets (children) & Osteomalacia (adults). Vitamin K = clotting factors II, VII, IX, X (inhibited by Warfarin!).' },
+          { h: '2. Renal Function Markers', p: 'Urea (15–40 mg/dL) = Berthelot / Urease-GLDH method. Creatinine (0.6–1.2 mg/dL) = Jaffe’s alkaline picrate method (red-orange complex). Uric Acid (3.5–7.0 mg/dL) = Uricase-Peroxidase (specific) or Caraway method; elevated in Gout.' }
+        ]
+      },
+      {
+        subject: 'Anatomy & Physiology',
+        title: 'Page 6: Skeletal System — 206 Bones, Longest & Shortest',
+        odia: 'ଅସ୍ଥି ତନ୍ତ୍ର: ମୋଟ ୨୦୬ ହାଡ଼, ଲମ୍ବା = ଫିମର୍, ଛୋଟ = ଷ୍ଟେପିସ୍',
+        sections: [
+          { h: '1. Total Bones & Divisions', p: 'Adult Human = 206 Bones (Newborn = ~300). Axial Skeleton = 80 bones (Skull 22 + Ear Ossicles 6 + Hyoid 1 + Sternum 1 + Ribs 24 + Vertebrae 26). Appendicular Skeleton = 126 bones (Upper/Lower limbs + Pectoral/Pelvic girdles).' },
+          { h: '2. Must-Know Exam Bones', p: 'Longest & Strongest Bone = Femur (thigh). Shortest/Smallest Bone = Stapes (middle ear). Only movable skull bone = Mandible. Kneecap = Patella (sesamoid bone). Collarbone = Clavicle.' },
+          { h: '3. Ribs & Vertebral Column', p: 'Ribs = 12 Pairs (24): 7 True (1–7), 3 False (8–10), 2 Floating (11–12). Vertebrae = 26 Adult / 33 Child (Cervical 7, Thoracic 12, Lumbar 5, Sacrum 5→1, Coccyx 4→1).' }
+        ]
+      },
+      {
+        subject: 'Anatomy & Physiology',
+        title: 'Page 7: Nervous System (12 Cranial & 31 Spinal) & Eye',
+        odia: 'ସ୍ନାୟୁ ତନ୍ତ୍ର (୧୨ କପାଳ + ୩୧ ମେରୁଦଣ୍ଡ ସ୍ନାୟୁ) ଓ ଆଖି (Myopia/Hypermetropia)',
+        sections: [
+          { h: '1. Brain Lobes & Brainstem', p: 'Frontal = motor & Broca’s speech; Parietal = touch/pain/temperature; Temporal = hearing (CN VIII) & memory; Occipital = Vision (Primary Visual Cortex). Cerebellum = balance & posture. Medulla Oblongata = heart rate & breathing.' },
+          { h: '2. Cranial & Spinal Nerves Count', p: '12 Pairs Cranial Nerves (CN I Olfactory, CN II Optic, CN VII Facial, CN VIII Vestibulocochlear, CN X Vagus = longest cranial nerve). 31 Pairs Spinal Nerves (8 Cervical + 12 Thoracic + 5 Lumbar + 5 Sacral + 1 Coccygeal).' },
+          { h: '3. Eye Defects (Myopia ↔ Hypermetropia)', p: 'Myopia (Nearsightedness): focus BEFORE retina → fixed by Concave (−) lens. Hypermetropia (Farsightedness): focus BEHIND retina → fixed by Convex (+) lens. Presbyopia = Bifocal lens. Astigmatism = Cylindrical lens.' }
+        ]
+      },
+      {
+        subject: 'Anatomy & Physiology',
+        title: 'Page 8: Ear Anatomy — Outer, Middle Ossicles & Inner Ear',
+        odia: 'କର୍ଣ୍ଣ ଗଠନ: ବାହ୍ୟ, ମଧ୍ୟ (Malleus, Incus, Stapes) ଓ ଅନ୍ତଃ କର୍ଣ୍ଣ (Cochlea)',
+        sections: [
+          { h: '1. Outer & Middle Ear', p: 'Outer Ear = Pinna (elastic cartilage) + External Auditory Canal → ends at Tympanic Membrane (Eardrum). Middle Ear = 3 Ossicles (Malleus, Incus, Stapes — smallest bone) + Eustachian Tube (connects to Nasopharynx to equalize air pressure).' },
+          { h: '2. Inner Ear & Nerve', p: 'Cochlea contains Organ of Corti (true sensory organ for hearing). Semicircular Canals & Vestibule control balance. Vestibulocochlear Nerve (CN VIII) carries signals to Temporal Lobe.' }
+        ]
+      },
+      {
+        subject: 'Anatomy & Physiology',
+        title: 'Page 9: Heart Circulation & Endocrine Glands',
+        odia: 'ହୃତ୍‌ପିଣ୍ଡ ରକ୍ତ ସଞ୍ଚାଳନ ଏବଂ ଅନ୍ତଃସ୍ରାବୀ ଗ୍ରନ୍ଥି (Pituitary, Thyroid, Pancreas)',
+        sections: [
+          { h: '1. Double Circulation Flow', p: 'Body (SVC/IVC) → Right Atrium → Tricuspid Valve → Right Ventricle → Pulmonary Artery (only artery with deoxygenated blood!) → Lungs (O₂) → Pulmonary Vein → Left Atrium → Mitral (Bicuspid) Valve → Left Ventricle (thickest wall) → Aorta → Body.' },
+          { h: '2. Endocrine Master Glands', p: 'Hypothalamus makes ADH (Vasopressin) & Oxytocin, stored in Posterior Pituitary. Anterior Pituitary secretes GH, TSH, ACTH, FSH, LH, Prolactin. Thyroid needs Iodine for T3/T4. Pancreas Beta cells = Insulin (lowers sugar); Alpha cells = Glucagon (raises sugar).' }
+        ]
+      },
+      {
+        subject: 'Anatomy & Physiology',
+        title: 'Page 10: Renal System (Nephron) & Digestive Tract',
+        odia: 'ବୃକ୍କ (GFR 125 mL/min, ADH) ଏବଂ ପାଚନ ତନ୍ତ୍ର (Stomach → Excretion)',
+        sections: [
+          { h: '1. Kidney & Nephron Physiology', p: '2 Kidneys (~150g each, ~1M Nephrons). Glomerulus GFR = 125 mL/min (180 L/day filtrate; normal urine ~1.5 L/day). PCT reabsorbs 100% glucose & 65% water/Na+. Loop of Henle concentrates urine. DCT = Aldosterone site. Collecting Duct = ADH site. JGA secretes Renin; Kidney produces Erythropoietin.' },
+          { h: '2. Digestive System Flow', p: 'Mouth (Salivary Amylase) → Pharynx → Esophagus (Peristalsis) → Stomach (HCl + Pepsin + Intrinsic Factor for Vit B12) → Small Intestine (main digestion & absorption via Villi; Bile emulsifies fats) → Large Intestine (water absorption & Vit K bacteria) → Rectum/Anus.' }
+        ]
+      },
+      {
+        subject: 'Hematology',
+        title: 'Page 11: Anticoagulants, Vacutainer Color Codes & Centrifuge',
+        odia: 'ରକ୍ତ ଜମାଟ ରୋଧୀ (EDTA, Citrate 9:1, NaF) ଓ ସେଣ୍ଟ୍ରିଫ୍ୟୁଜ୍ ସ୍ତର',
+        sections: [
+          { h: '1. Vacutainer Color Codes (Must Memorize)', p: 'Lavender (K2-EDTA): chelates Ca²⁺ → CBC, HbA1c, ESR, Blood Smear. Light Blue (3.2% Trisodium Citrate, 9:1 blood:reagent): Coagulation (PT, aPTT, INR). Black (3.8% Citrate, 4:1): Manual Westergren ESR. Grey (NaF + K-Oxalate): Blood Glucose. Green (Heparin): ABG, Electrolytes. Red/Yellow (Plain/SST): Serum for LFT, KFT, Serology.' },
+          { h: '2. Centrifugation Layers', p: 'Top (55%): Plasma (anticoagulated, has fibrinogen) or Serum (clotted, NO fibrinogen). Middle (<1%): Buffy Coat (WBC + Platelets). Bottom (45%): Packed RBCs.' }
+        ]
+      },
+      {
+        subject: 'Hematology',
+        title: 'Page 12: CBC Indices, Reticulocytes, ESR & Coagulation',
+        odia: 'CBC, ରେଟିକୁଲୋସାଇଟ୍ (NMB), ESR ଓ ରକ୍ତ ଜମାଟ ପରୀକ୍ଷା (PT/aPTT)',
+        sections: [
+          { h: '1. RBC Indices & Formulas', p: 'MCV (80–100 fL) = (PCV × 10)/RBC; low in Iron deficiency (microcytic), high in B12/Folate deficiency (macrocytic). MCH (27–32 pg) = (Hb × 10)/RBC. MCHC (32–36 g/dL) = (Hb × 100)/PCV.' },
+          { h: '2. Reticulocytes & ESR', p: 'Reticulocytes (immature RBCs with RNA) = Supravital stain (New Methylene Blue or Brilliant Cresyl Blue); normal 0.5–2.5%. ESR (Westergren 200 mm pipette) increases in TB, inflammation, pregnancy & anemia.' },
+          { h: '3. Coagulation Disorders', p: 'PT (11–14 sec) tests Extrinsic pathway (Factor VII) & Warfarin. aPTT (25–35 sec) tests Intrinsic pathway (VIII, IX, XI, XII) & Heparin. Hemophilia A = Factor VIII deficiency; Hemophilia B = Factor IX.' }
+        ]
+      },
+      {
+        subject: 'Blood Bank',
+        title: 'Page 13: ABO/Rh Typing, Crossmatch & Storage',
+        odia: 'ରକ୍ତ ଗ୍ରୁପ୍ (Forward/Reverse), ମେଜର କ୍ରସ୍‌ମ୍ୟାଚ୍ ଓ ରକ୍ତ ସଂରକ୍ଷଣ',
+        sections: [
+          { h: '1. ABO & Rh Grouping', p: 'Forward Grouping = Patient RBCs + Anti-A (Blue), Anti-B (Yellow), Anti-D (Colorless). Reverse Grouping = Patient Serum + known A & B cells (Landsteiner’s Rule). Universal RBC Donor = O Negative; Universal Plasma Donor = AB.' },
+          { h: '2. Crossmatch & Coombs Test', p: 'Major Crossmatch = Donor RBCs + Recipient Serum (most critical!). Direct Coombs (DAT) = detects antibodies already bound on RBCs (HDN, hemolytic transfusion reaction). Indirect Coombs (IAT) = detects free antibodies in serum.' },
+          { h: '3. Blood Component Storage', p: 'Whole Blood / PRBC = 2–6°C (CPDA-1 = 35 days; SAGM = 42 days). Platelets = 20–24°C with continuous agitation (5 days). Fresh Frozen Plasma (FFP) = −20°C or below (1 year).' }
+        ]
+      },
+      {
+        subject: 'Histopathology',
+        title: 'Page 14: Fixatives, Tissue Processing & Microtomy',
+        odia: 'ଟିସୁ ଫିକ୍ସେଟିଭ୍ (10% Formalin, Carnoy), ପ୍ରୋସେସିଂ ଓ ମାଇକ୍ରୋଟୋମ୍',
+        sections: [
+          { h: '1. Fixatives (Prevent Autolysis)', p: '10% Neutral Buffered Formalin (NBF) = universal routine fixative (10–20× tissue volume). Carnoy’s Fluid = Ethanol + Chloroform + Glacial Acetic Acid (rapid fixative for glycogen/nucleic acids). Bouin’s Fluid = Picric acid (good for testis/GI). 95% Ethanol = Cytology smears.' },
+          { h: '2. Tissue Processing Steps', p: 'Fixation → Dehydration (ascending alcohol 70%→100%) → Clearing (Xylene removes alcohol, makes tissue transparent) → Wax Impregnation & Embedding (Paraffin) → Microtome cutting (3–5 µm sections). Cryostat (−20°C to −30°C) = rapid frozen sections.' }
+        ]
+      },
+      {
+        subject: 'Histopathology',
+        title: 'Page 15: H&E Staining, Special Stains & PAP Cytology',
+        odia: 'H&E ରଞ୍ଜନ, ସ୍ପେଶାଲ୍ ଷ୍ଟେନ୍ (Prussian Blue, GMS) ଓ PAP ସ୍ମିଅର୍',
+        sections: [
+          { h: '1. Routine H&E Stain', p: 'Hematoxylin (basic dye) stains Nuclei BLUE/PURPLE. Eosin (acidic dye) stains Cytoplasm & Collagen PINK/RED. Mountant = DPX.' },
+          { h: '2. High-Yield Special Stains', p: 'Prussian Blue (Perls’) = Ferric Iron / Hemosiderin (blue). GMS (Grocott’s Methenamine Silver) = Fungi (black). PAS (Periodic Acid-Schiff) = Glycogen & Mucin (magenta). Congo Red = Amyloid (apple-green birefringence).' },
+          { h: '3. Exfoliative Cytology (PAP Stain)', p: 'PAP (Papanicolaou) stain for Cervical screening: Hematoxylin (nuclei) + OG-6 (Orange G for keratin/squamous) + EA-50 (Eosin-Azure).' }
+        ]
+      },
+      {
+        subject: 'Microbiology',
+        title: 'Page 16: Staining (Gram, ZN/AFB, Albert) & Culture Media',
+        odia: 'ଗ୍ରାମ୍ ଷ୍ଟେନ୍, AFB (20% H₂SO₄), ଆଲବର୍ଟ ଷ୍ଟେନ୍ ଓ କଲଚର୍ ମିଡିଆ',
+        sections: [
+          { h: '1. Gram Stain & Ziehl-Neelsen (AFB)', p: 'Gram Stain: Crystal Violet (1m) → Gram’s Iodine (Mordant, 1m) → Acetone/Alcohol (Decolorizer, 10–20s) → Safranin (30s). Gram+ = Purple; Gram− = Pink. ZN Stain (TB): Carbol Fuchsin (heated) → 20% H₂SO₄ (5% for Leprae) → Methylene Blue. AFB = Pink/Red bacilli on blue background!' },
+          { h: '2. Albert Stain & Culture Media', p: 'Albert Stain = Corynebacterium diphtheriae (green bacilli with bluish-black metachromatic granules). MacConkey Agar = selective & differential (Lactose fermenters = Pink e.g. E. coli; Non-fermenters = Colorless e.g. Salmonella/Shigella). LJ (Lowenstein-Jensen) = Mycobacterium tuberculosis.' }
+        ]
+      },
+      {
+        subject: 'Microbiology',
+        title: 'Page 17: Biochemical Tests, Skin Tests, Virology & ELISA',
+        odia: 'କ୍ୟାଟାଲେଜ୍, ଅକ୍ସିଡେଜ୍, ଚର୍ମ ପରୀକ୍ଷା (Mantoux/Schick) ଓ ELISA',
+        sections: [
+          { h: '1. Key Biochemical Tests', p: 'Catalase (+ bubbles with 3% H₂O₂) = Staphylococcus (+), Streptococcus (−). Coagulase (+) = S. aureus. Oxidase (deep purple) = Pseudomonas, Vibrio, Neisseria (+). IMViC: E. coli = ++−−, Klebsiella = −−++.' },
+          { h: '2. Skin Tests & Serology', p: 'Mantoux (Tuberculin) = TB; Schick = Diphtheria; Lepromin = Leprosy; Casoni = Hydatid cyst (Echinococcus). Widal = Typhoid (Salmonella typhi). RPR/VDRL = Syphilis.' },
+          { h: '3. Virology & Immunology', p: 'Largest DNA virus = Poxvirus. IgG = only antibody crossing placenta; IgM = acute/recent infection & pentamer; IgA = mucosal/saliva/milk; IgE = allergy/parasites. ELISA reader measures OD at 450 nm.' }
+        ]
+      },
+      {
+        subject: 'Clinical Pathology',
+        title: 'Page 18: Urine R&M, Rothera, Benedict & Parasitology',
+        odia: 'ମୂତ୍ର ପରୀକ୍ଷା (Benedict, Rothera) ଏବଂ ପରଜୀବୀ (Malaria/Filaria)',
+        sections: [
+          { h: '1. Urine Chemical Tests', p: 'Always mix urine well before testing! Benedict’s = Reducing sugar (Blue=Nil, Green=+, Yellow=++, Orange=+++, Brick-Red=++++). Rothera’s / Acetest = Ketone bodies (purple ring). Heat & Acetic Acid = Albumin. Fouchet’s = Bile pigments (Bilirubin).' },
+          { h: '2. Urine Microscopy & Parasitology', p: 'Centrifuge 1500 rpm × 5 min: RBC casts = Glomerulonephritis; WBC/Pus casts = Pyelonephritis. Knott Concentration Method = Microfilariae (Wuchereria bancrofti). Malaria = Thick smear (screening/detection) + Thin smear (species ID: P. vivax / P. falciparum).' }
+        ]
+      },
+      {
+        subject: 'Lab Safety',
+        title: 'Page 19: Sterilization (Autoclave) & BMW Color Bins',
+        odia: 'ଜୀବାଣୁମୁକ୍ତି (Autoclave 121°C / 15 psi) ଓ ବର୍ଜ୍ୟବସ୍ତୁ ଡବା (Yellow/Red/White/Blue)',
+        sections: [
+          { h: '1. Sterilization Cycles & Indicators', p: 'Autoclave (Moist Heat): 121°C at 15 psi for 15–20 min; Biological Indicator = Geobacillus stearothermophilus spores. Hot Air Oven (Dry Heat, glassware): 160°C for 2 hrs (or 170°C 1 hr); Indicator = Bacillus atrophaeus. Gamma Radiation = disposable syringes/plasticware.' },
+          { h: '2. Biomedical Waste (BMW) Rules', p: 'Yellow = Human/animal anatomical waste, soiled dressings, cultures, blood bags (Incineration). Red = Recyclable contaminated plastics, tubing, gloves, syringes WITHOUT needles (Autoclave + Shred). White = Puncture-proof sharps, needles, blades. Blue = Glassware, vials, slides, implants.' }
+        ]
+      },
+      {
+        subject: 'Non-Technical',
+        title: 'Page 20: HSC Arithmetic Shortcuts, English & Computer Basics',
+        odia: 'ଗଣିତ ସୂତ୍ର (HCF/LCM, ଲାଭ-କ୍ଷତି), ଇଂରାଜୀ ନିୟମ ଓ କମ୍ପ୍ୟୁଟର',
+        sections: [
+          { h: '1. Top Arithmetic Shortcuts', p: 'HCF = Difference trick (24,36 → 12); LCM = Biggest number table trick (12,15,20 → 60). Product: A×B = HCF×LCM. Profit% = (Profit/CP)×100. Net % = x + y + xy/100. SI = PRT/100. 2-yr CI−SI = P(R/100)². km/h × 5/18 = m/s. Boat u=(D+U)/2.' },
+          { h: '2. Top English & Computer Points', p: 'One of the + Plural Noun + Singular Verb; Senior/Junior/Prefer + "to"; Since (point) vs For (duration); Between (2) vs Among (3+); An honest, A university. Computer: CPU = ALU + CU; RAM = volatile, ROM = non-volatile; Printer/Plotter = Hard copy output.' }
+        ]
+      }
+    ];
+
+    function renderBookPage() {
+      state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, completedPages: {}, lastReadAt: '' };
+      const total = BOOK_PAGES.length;
+      let idx = Math.max(0, Math.min(total - 1, state.bookProgress.currentPage || 0));
+      state.bookProgress.currentPage = idx;
+      if ((state.bookProgress.maxPageReached || 0) < idx) state.bookProgress.maxPageReached = idx;
+
+      const page = BOOK_PAGES[idx];
+      const completedCount = Object.keys(state.bookProgress.completedPages || {}).length;
+      const pct = Math.round((completedCount / total) * 100);
+
+      const badgeNav = document.getElementById('badge-book-page');
+      if (badgeNav) badgeNav.textContent = `P${idx + 1}/${total}`;
+
+      const resumeBadge = document.getElementById('book-resume-badge');
+      if (resumeBadge) resumeBadge.textContent = `Current: Page ${idx + 1} of ${total}`;
+
+      const titleEl = document.getElementById('book-chapter-title');
+      if (titleEl) titleEl.textContent = page.title;
+
+      const lastEl = document.getElementById('book-last-read-label');
+      if (lastEl) {
+        lastEl.textContent = state.bookProgress.lastReadAt
+          ? `Last studied: ${state.bookProgress.lastReadAt} · Auto-resumes at Page ${idx + 1} next time.`
+          : `Auto-saves your page — come back anytime and resume from Page ${idx + 1}.`;
+      }
+
+      const progText = document.getElementById('book-progress-text');
+      const progBar = document.getElementById('book-progress-bar');
+      const furthText = document.getElementById('book-furthest-text');
+      if (progText) progText.textContent = `${completedCount} / ${total} Pages Read (${pct}%)`;
+      if (progBar) progBar.style.width = `${pct}%`;
+      if (furthText) furthText.textContent = `Furthest Reached: Page ${(state.bookProgress.maxPageReached || 0) + 1}`;
+
+      const sel = document.getElementById('book-page-select');
+      if (sel) {
+        if (sel.options.length !== total) {
+          sel.innerHTML = BOOK_PAGES.map((p, i) => `<option value="${i}">${p.title}</option>`).join('');
+        }
+        sel.value = String(idx);
+      }
+
+      const bodyEl = document.getElementById('book-page-content');
+      if (bodyEl) {
+        const isDone = !!(state.bookProgress.completedPages && state.bookProgress.completedPages[idx]);
+        bodyEl.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+            <span class="text-[11px] font-bold uppercase tracking-wider bg-teal-100 text-teal-900 px-2.5 py-0.5 rounded-full">${page.subject}</span>
+            <span class="text-[11px] font-bold ${isDone ? 'text-emerald-700' : 'text-amber-700'}">${isDone ? '✓ Completed' : '● Reading Now'}</span>
+          </div>
+          <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-indigo-900">
+            ଓଡ଼ିଆ ସାରାଂଶ: ${page.odia}
+          </div>
+          <div class="space-y-3">
+            ${page.sections.map(s => `
+              <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-1 shadow-2xs">
+                <div class="text-xs sm:text-sm font-bold text-slate-900">${s.h}</div>
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${s.p}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      const prevBtn = document.getElementById('btn-book-prev');
+      const nextBtn = document.getElementById('btn-book-next');
+      if (prevBtn) prevBtn.disabled = idx === 0;
+      if (nextBtn) nextBtn.disabled = idx >= total - 1;
+
+      const pillsEl = document.getElementById('book-page-pills');
+      if (pillsEl) {
+        pillsEl.innerHTML = BOOK_PAGES.map((p, i) => {
+          const done = !!(state.bookProgress.completedPages && state.bookProgress.completedPages[i]);
+          const isCurr = i === idx;
+          const cls = isCurr
+            ? 'bg-amber-400 text-slate-900 border-amber-500 font-extrabold'
+            : (done ? 'bg-emerald-100 text-emerald-900 border-emerald-300 font-bold' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100');
+          return `<button type="button" onclick="goToBookPage(${i})" class="px-2.5 py-1 rounded-lg text-[11px] border ${cls} transition" title="${p.title}">P${i + 1}${done ? ' ✓' : ''}</button>`;
+        }).join('');
+      }
+    }
+
+    function goToBookPage(newIdx) {
+      const total = BOOK_PAGES.length;
+      const clamped = Math.max(0, Math.min(total - 1, newIdx));
+      state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, completedPages: {}, lastReadAt: '' };
+      state.bookProgress.currentPage = clamped;
+      if ((state.bookProgress.maxPageReached || 0) < clamped) {
+        state.bookProgress.maxPageReached = clamped;
+      }
+      state.bookProgress.lastReadAt = new Date().toLocaleString();
+      saveState();
+      renderBookPage();
+    }
 
   </script>
 </body>
