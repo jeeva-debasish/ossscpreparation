@@ -5139,9 +5139,12 @@ Student Question: ${q}`;
       if ((state.bookProgress.maxPageReached || 0) < dayIdx) state.bookProgress.maxPageReached = dayIdx;
 
       const dayInfo = BOOK_PAGES[dayIdx];
+      const totalTopics = chapters.reduce((sum, c) => sum + (c.sections || []).length, 0) || 160;
+      state.bookProgress.readTopics = state.bookProgress.readTopics || {};
+      const totalTopicsRead = Object.keys(state.bookProgress.readTopics).filter(k => state.bookProgress.readTopics[k]).length;
       const readKeys = Object.keys(state.bookProgress.readPdfPages).filter(k => Number(k) >= 1 && Number(k) <= totalChapters);
       const readCount = readKeys.length;
-      const pct = Math.round((readCount / totalChapters) * 100);
+      const pct = Math.round((totalTopicsRead / totalTopics) * 100);
 
       const badgeNav = document.getElementById('badge-book-page');
       if (badgeNav) badgeNav.textContent = `Ch ${chNum}/${totalChapters}`;
@@ -5156,13 +5159,13 @@ Student Question: ${q}`;
       if (lastEl) {
         lastEl.textContent = state.bookProgress.lastReadAt
           ? `Last studied: ${state.bookProgress.lastReadAt} · Auto-resumes at Chapter ${chNum} (Day ${dayIdx + 1}) next time.`
-          : `Auto-saves every chapter — come back tomorrow and resume from Chapter ${chNum}.`;
+          : `Auto-saves every topic & chapter — come back tomorrow and resume from Chapter ${chNum}.`;
       }
 
       const progText = document.getElementById('book-progress-text');
       const progBar = document.getElementById('book-progress-bar');
       const furthText = document.getElementById('book-furthest-text');
-      if (progText) progText.textContent = `${readCount} / ${totalChapters} Chapters Read (${pct}%)`;
+      if (progText) progText.textContent = `${totalTopicsRead} / ${totalTopics} Topics Read (${pct}%) · ${readCount}/${totalChapters} Chapters`;
       if (progBar) progBar.style.width = `${pct}%`;
       if (furthText) furthText.textContent = `Furthest Reached: Chapter ${state.bookProgress.maxPdfPageReached || chNum} (Day ${(state.bookProgress.maxPageReached || 0) + 1})`;
 
@@ -5193,27 +5196,103 @@ Student Question: ${q}`;
 
       const bodyEl = document.getElementById('book-page-content');
       if (bodyEl) {
-        const isPageRead = !!state.bookProgress.readPdfPages[chNum];
-        bodyEl.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[11px] font-bold uppercase tracking-wider bg-teal-100 text-teal-900 px-2.5 py-0.5 rounded-full">Day ${dayIdx + 1} · ${chObj.subject}</span>
-              <span class="text-[11px] font-bold bg-white border border-slate-300 text-slate-800 px-2.5 py-0.5 rounded-full">Chapter ${chNum} / ${totalChapters}</span>
-            </div>
-            <span class="text-[11px] font-bold ${isPageRead ? 'text-emerald-700' : 'text-amber-700'}">${isPageRead ? '✓ Chapter Read' : '● Studying Now'}</span>
-          </div>
-          <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-indigo-950">
-            ${chObj.odia}
-          </div>
-          <div class="space-y-3 select-text">
-            ${(chObj.sections || []).map(s => `
-              <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5 shadow-2xs">
-                <div class="text-xs sm:text-sm font-extrabold text-teal-900">${s.h}</div>
-                <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${s.p}</p>
+        const sections = chObj.sections || [];
+        const chTopicsRead = sections.filter((_, i) => state.bookProgress.readTopics[`${chNum}-${i}`]).length;
+        const isPageRead = !!state.bookProgress.readPdfPages[chNum] || (sections.length > 0 && chTopicsRead === sections.length);
+        const activeTIdx = (state.bookProgress.currentTopicIdx !== null && state.bookProgress.currentTopicIdx !== undefined && state.bookProgress.currentTopicIdx >= 0 && state.bookProgress.currentTopicIdx < sections.length)
+          ? state.bookProgress.currentTopicIdx
+          : null;
+
+        if (activeTIdx !== null) {
+          const sec = sections[activeTIdx];
+          const isTopicDone = !!state.bookProgress.readTopics[`${chNum}-${activeTIdx}`];
+          const hasNextTopic = activeTIdx < sections.length - 1;
+          bodyEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+              <button type="button" onclick="backToBookTopics()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 shadow-2xs transition">
+                ← Back to All Topics (${chTopicsRead}/${sections.length} Read)
+              </button>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold bg-teal-100 text-teal-900 px-2.5 py-0.5 rounded-full">Topic ${activeTIdx + 1} of ${sections.length}</span>
+                <span class="text-[11px] font-bold ${isTopicDone ? 'text-emerald-700' : 'text-amber-700'}">${isTopicDone ? '✓ Topic Read' : '● Studying'}</span>
               </div>
-            `).join('')}
-          </div>
-        `;
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-3 shadow-xs select-text">
+              <div class="text-sm sm:text-base font-extrabold text-teal-900">${sec.h}</div>
+              <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${sec.p}</p>
+            </div>
+            ${(sec.img || (sec.diagramKey && typeof DIAGRAMS !== 'undefined' && DIAGRAMS[sec.diagramKey])) ? `
+              <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 shadow-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-slate-800">🖼️ Visual Reference & Labeled Diagram</span>
+                  ${sec.diagramKey ? `<button type="button" onclick="if(typeof switchTab==='function'){switchTab('studio');} if(typeof renderDiagramByKey==='function'){renderDiagramByKey('${sec.diagramKey}');}" class="text-[11px] font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-lg transition">Open Interactive Diagram →</button>` : ''}
+                </div>
+                ${sec.img
+                  ? `<div class="flex justify-center bg-slate-50 rounded-xl p-2 border border-slate-100"><img src="${sec.img}" alt="${sec.h}" class="max-h-72 w-auto rounded-lg object-contain shadow-2xs" /></div>`
+                  : `<div class="flex justify-center bg-slate-50 rounded-xl p-2 border border-slate-100 overflow-x-auto">${DIAGRAMS[sec.diagramKey].svg}</div>`
+                }
+              </div>
+            ` : ''}
+            ${(sec.qa && sec.qa.length) ? `
+              <div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-4 space-y-2.5">
+                <div class="text-xs sm:text-sm font-extrabold text-amber-950">📝 Exam-Related Questions & Answers (OSSSC High-Yield)</div>
+                <div class="space-y-2">
+                  ${sec.qa.map((item, qIdx) => `
+                    <div class="bg-white border border-amber-200/80 rounded-xl p-3 space-y-1.5">
+                      <div class="text-xs font-bold text-slate-900">Q${qIdx + 1}. ${item.q}</div>
+                      <details class="text-xs" open>
+                        <summary class="font-bold text-emerald-800 cursor-pointer select-none">Answer</summary>
+                        <p class="mt-1 text-emerald-950 font-semibold bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">${item.a}</p>
+                      </details>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex flex-wrap items-center gap-2">
+                ${activeTIdx > 0 ? `<button type="button" onclick="openBookTopic(${activeTIdx - 1})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">← Prev Topic</button>` : ''}
+                <button type="button" onclick="askCoachOnBookTopic(${chNum}, ${activeTIdx})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition">✨ Ask Coach on this Topic</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="markBookTopicRead(${chNum}, ${activeTIdx}, false)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">✓ Mark Topic Read</button>
+                <button type="button" onclick="markBookTopicRead(${chNum}, ${activeTIdx}, true)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white transition">
+                  ${hasNextTopic ? 'Save & Next Topic →' : 'Finish Chapter & Back →'}
+                </button>
+              </div>
+            </div>
+          `;
+        } else {
+          bodyEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider bg-teal-100 text-teal-900 px-2.5 py-0.5 rounded-full">Day ${dayIdx + 1} · ${chObj.subject}</span>
+                <span class="text-[11px] font-bold bg-white border border-slate-300 text-slate-800 px-2.5 py-0.5 rounded-full">Chapter ${chNum} / ${totalChapters}</span>
+              </div>
+              <span class="text-[11px] font-bold ${isPageRead ? 'text-emerald-700' : 'text-amber-700'}">${chTopicsRead}/${sections.length} Topics Read ${isPageRead ? '✓' : ''}</span>
+            </div>
+            <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-indigo-950">
+              ${chObj.odia}
+            </div>
+            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide pt-1">Click any topic below to open its full study notes:</div>
+            <div class="space-y-2.5">
+              ${sections.map((s, idx) => {
+                const tDone = !!state.bookProgress.readTopics[`${chNum}-${idx}`];
+                return `
+                  <button type="button" onclick="openBookTopic(${idx})" class="w-full text-left bg-white hover:bg-teal-50/70 border ${tDone ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200'} rounded-xl p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-2xs transition group">
+                    <div class="space-y-0.5">
+                      <div class="text-xs sm:text-sm font-extrabold ${tDone ? 'text-emerald-900' : 'text-teal-900'} group-hover:text-teal-700">${s.h}</div>
+                      <div class="text-[11px] text-slate-500 line-clamp-1">${s.p}</div>
+                    </div>
+                    <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg border ${tDone ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-200 group-hover:bg-teal-700 group-hover:text-white group-hover:border-teal-700'} transition">
+                      ${tDone ? '✓ Read' : 'Open →'}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
       }
 
       const prevBtn = document.getElementById('btn-book-prev');
@@ -5250,12 +5329,64 @@ Student Question: ${q}`;
       }
     }
 
+    function openBookTopic(tIdx) {
+      state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 1, maxPdfPageReached: 1, readPdfPages: {}, readTopics: {}, currentTopicIdx: null, lastReadAt: '' };
+      state.bookProgress.currentTopicIdx = tIdx;
+      state.bookProgress.lastReadAt = new Date().toLocaleString();
+      saveState();
+      renderBookPage();
+    }
+
+    function backToBookTopics() {
+      state.bookProgress = state.bookProgress || {};
+      state.bookProgress.currentTopicIdx = null;
+      saveState();
+      renderBookPage();
+    }
+
+    function markBookTopicRead(chNum, tIdx, goNext) {
+      const chapters = window.BOOK_PDF_PAGES || [];
+      const chObj = chapters.find(c => c.pdfPage === chNum);
+      const sections = (chObj && chObj.sections) || [];
+      state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 1, maxPdfPageReached: 1, readPdfPages: {}, readTopics: {}, currentTopicIdx: null, lastReadAt: '' };
+      state.bookProgress.readTopics = state.bookProgress.readTopics || {};
+      state.bookProgress.readTopics[`${chNum}-${tIdx}`] = true;
+      const allDone = sections.length > 0 && sections.every((_, i) => state.bookProgress.readTopics[`${chNum}-${i}`]);
+      if (allDone) {
+        state.bookProgress.readPdfPages = state.bookProgress.readPdfPages || {};
+        state.bookProgress.readPdfPages[chNum] = true;
+      }
+      state.bookProgress.lastReadAt = new Date().toLocaleString();
+      if (goNext) {
+        if (tIdx < sections.length - 1) {
+          state.bookProgress.currentTopicIdx = tIdx + 1;
+        } else {
+          state.bookProgress.currentTopicIdx = null;
+          showToast(`Chapter ${chNum} completed! All ${sections.length} topics read ✓`);
+        }
+      } else {
+        showToast(`Topic ${tIdx + 1} marked as Read & saved!`);
+      }
+      saveState();
+      renderBookPage();
+    }
+
+    function askCoachOnBookTopic(chNum, tIdx) {
+      const chapters = window.BOOK_PDF_PAGES || [];
+      const chObj = chapters.find(c => c.pdfPage === chNum);
+      const sec = chObj && chObj.sections && chObj.sections[tIdx];
+      const drawer = document.getElementById('coach-drawer');
+      if (drawer) drawer.classList.remove('hidden');
+      askCoachQuestion(`Explain "${sec ? sec.h : 'Topic ' + (tIdx + 1)}" from Chapter ${chNum} in detail with English + Odia and exam points.`);
+    }
+
     function goToPdfPage(chNum) {
       const chapters = window.BOOK_PDF_PAGES || [];
       const totalChapters = chapters.length || 40;
       const clampedCh = Math.max(1, Math.min(totalChapters, parseInt(chNum, 10) || 1));
-      state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 1, maxPdfPageReached: 1, readPdfPages: {}, completedPages: {}, lastReadAt: '' };
+      state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 1, maxPdfPageReached: 1, readPdfPages: {}, readTopics: {}, currentTopicIdx: null, completedPages: {}, lastReadAt: '' };
       state.bookProgress.currentPdfPage = clampedCh;
+      state.bookProgress.currentTopicIdx = null;
       if ((state.bookProgress.maxPdfPageReached || 1) < clampedCh || (state.bookProgress.maxPdfPageReached || 1) > totalChapters) {
         state.bookProgress.maxPdfPageReached = clampedCh;
       }
