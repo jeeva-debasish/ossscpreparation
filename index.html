@@ -1092,6 +1092,29 @@
           </div>
         </div>
 
+        <!-- Complete OSSSC LT 2026 Syllabus & Weightage Overview -->
+        <details class="bg-indigo-50/60 border border-indigo-200 rounded-xl p-3.5">
+          <summary class="text-xs font-extrabold text-indigo-950 cursor-pointer">📋 Official OSSSC Lab Technician 2026 Complete Syllabus & Exam Blueprint (100 Marks · Click to Expand)</summary>
+          <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px] text-slate-800">
+            <div class="bg-white border border-indigo-100 rounded-lg p-2.5 space-y-1">
+              <div class="font-extrabold text-teal-900">1. DMLT Technical (60 Qs · 60 Marks)</div>
+              <p>• <strong>Biochemistry (~21 Qs):</strong> Carbs, LFT, KFT, TFT, Cardiac, Lipids, ABG, Diabetes/HbA1c, PCR, Enzymes<br>• <strong>Anatomy &amp; Physiology (~20 Qs):</strong> 206 Bones, Nervous, Eye, Ear, Heart, Kidney, Endocrine, Reproductive, Respiratory, Muscular<br>• <strong>Histopathology &amp; Cytology (~15 Qs):</strong> Fixatives, Processing, H&amp;E, Special Stains, IHC, PAP, FNAC<br>• <strong>Hematology, Blood Bank &amp; Micro:</strong> Hb, Indices, Coagulation, ABO/Rh, Crossmatch, Gram/ZN/Media</p>
+            </div>
+            <div class="bg-white border border-indigo-100 rounded-lg p-2.5 space-y-1">
+              <div class="font-extrabold text-teal-900">2. Practical Lab Skills (25 Qs · 25 Marks)</div>
+              <p>• Phlebotomy, Order of Draw, Vacutainer Tubes<br>• Quality Control (LJ Chart, Westgard Rules)<br>• Sterilization (Autoclave 121°C/15 psi, Hot Air Oven)<br>• Urinalysis, Stool, Semen &amp; CSF Analysis<br>• Parasitology (Malaria/Filaria) &amp; Serology (ELISA/Widal)<br>• Biomedical Waste (Yellow/Red/White/Blue) &amp; Computer</p>
+            </div>
+            <div class="bg-white border border-indigo-100 rounded-lg p-2.5 space-y-1">
+              <div class="font-extrabold text-teal-900">3. HSC Arithmetic (10 Qs · 10 Marks)</div>
+              <p>• HCF &amp; LCM, Number System, Fractions<br>• Percentage, Profit &amp; Loss, Discount<br>• Simple &amp; Compound Interest<br>• Time &amp; Work, Pipes &amp; Cisterns<br>• Speed, Distance, Trains, Boats &amp; Streams<br>• Average, Ratio, Mixture &amp; Mensuration</p>
+            </div>
+            <div class="bg-white border border-indigo-100 rounded-lg p-2.5 space-y-1">
+              <div class="font-extrabold text-teal-900">4. HSC English &amp; Exam Rules (5 Qs · 5 Marks)</div>
+              <p>• Subject-Verb Agreement, Tenses, Articles<br>• Prepositions, Active/Passive Voice, Narration<br>• Synonyms, Antonyms &amp; One-Word Substitutes<br>• <strong>Exam Rules:</strong> 100 MCQs · 120 Min · Negative Marking: <strong>−0.25</strong> per wrong answer · Tie-break #1: Higher % in DMLT</p>
+            </div>
+          </div>
+        </details>
+
         <!-- Exact Chapter Navigation & Jump Bar -->
         <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3.5 py-2.5">
           <div class="text-xs font-bold text-emerald-950">
@@ -1981,18 +2004,34 @@
       };
     }
 
+    const STATIC_USERS = [
+      { id: 'admin_1', name: 'Admin', username: 'admin', password: 'admin123', role: 'admin' },
+      { id: 'user_pandulu', name: 'Pandulu', username: 'pandulu', password: 'pandulu', role: 'student' }
+    ];
+
     function loadUserDirectory() {
       try {
         const raw = localStorage.getItem(USERS_DIR_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.users) && parsed.users.length > 0) return parsed;
+          if (parsed && Array.isArray(parsed.users) && parsed.users.length > 0) {
+            let changed = false;
+            STATIC_USERS.forEach(su => {
+              const exists = parsed.users.some(u => (u.username || '').toLowerCase() === su.username.toLowerCase());
+              if (!exists) {
+                parsed.users.push({ ...su });
+                changed = true;
+              }
+            });
+            if (changed) {
+              try { localStorage.setItem(USERS_DIR_KEY, JSON.stringify(parsed)); } catch (e) {}
+            }
+            return parsed;
+          }
         }
       } catch (e) {}
       const dir = {
-        users: [
-          { id: 'admin_1', name: 'Admin', username: 'admin', password: 'admin123', role: 'admin' }
-        ]
+        users: STATIC_USERS.map(u => ({ ...u }))
       };
       try { localStorage.setItem(USERS_DIR_KEY, JSON.stringify(dir)); } catch (e) {}
       return dir;
@@ -5220,6 +5259,19 @@ Student Question: ${q}`;
             <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-3 shadow-xs select-text">
               <div class="text-sm sm:text-base font-extrabold text-teal-900">${sec.h}</div>
               <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${sec.p}</p>
+              ${(sec.bullets && sec.bullets.length) ? `
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+                  <div class="text-[11px] font-extrabold uppercase tracking-wide text-slate-600">📌 Detailed Study Points, Normal Values &amp; Procedures</div>
+                  <ul class="list-disc pl-4 space-y-1 text-xs sm:text-sm text-slate-800">
+                    ${sec.bullets.map(b => `<li>${b}</li>`).join('')}
+                  </ul>
+                </div>
+              ` : ''}
+              ${sec.pearl ? `
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 text-xs text-emerald-950">
+                  <strong class="text-emerald-800">🎯 Exam Pearl / Trap:</strong> ${sec.pearl}
+                </div>
+              ` : ''}
             </div>
             ${(sec.img || (sec.diagramKey && typeof DIAGRAMS !== 'undefined' && DIAGRAMS[sec.diagramKey])) ? `
               <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 shadow-xs">
