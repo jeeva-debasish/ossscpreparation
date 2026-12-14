@@ -4321,13 +4321,19 @@
           </div>
 
           ${isLocked ? `
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 text-xs sm:text-sm space-y-2">
+            <div class="bg-white border border-slate-200 rounded-xl p-3.5 text-xs sm:text-sm space-y-2.5 shadow-2xs">
               <div class="font-bold ${existingAns.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
                 ${existingAns.isCorrect ? '✓ Correct! (+1.00)' : '✗ Wrong (-0.25) · Correct option highlighted in Green'}
                 <span class="text-slate-500 font-normal ml-2">(Solved in ${existingAns.timeSec}s)</span>
               </div>
-              <p class="text-slate-700"><strong>Explanation:</strong> ${q.exp}</p>
-              <div class="flex justify-end">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-emerald-950 space-y-1">
+                <div class="font-extrabold text-emerald-900">✓ Right Answer: ${String.fromCharCode(65 + q.ans)}. ${q.opts[q.ans]}</div>
+                <p class="text-slate-800"><strong>Explanation:</strong> ${q.exp || 'Review this concept in Study Studio or Ask Coach.'}</p>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" id="btn-rapid-ask-coach" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold px-3 py-2 rounded-lg transition">
+                  ✨ Explain in Odia / Deep AI
+                </button>
                 <button id="btn-rapid-next" class="bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-lg transition">
                   ${rapidSession.index + 1 >= rapidSession.questions.length ? 'Finish &amp; View Detailed Score →' : 'Next Question →'}
                 </button>
@@ -4359,6 +4365,15 @@
           rapidSession.qStartMs = Date.now();
           rapidSession.currentSec = 0;
           renderRapidQuestion();
+        });
+      }
+
+      const rapidCoachBtn = document.getElementById('btn-rapid-ask-coach');
+      if (rapidCoachBtn) {
+        rapidCoachBtn.addEventListener('click', () => {
+          const drawer = document.getElementById('coach-drawer');
+          if (drawer) drawer.classList.remove('hidden');
+          askCoachQuestion(`Explain this OSSSC LT question in simple English and Odia: "${q.q}" Correct Answer: "${q.opts[q.ans]}".`);
         });
       }
     }
