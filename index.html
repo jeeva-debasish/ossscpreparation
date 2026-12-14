@@ -2175,13 +2175,15 @@
     }
 
     function checkCalendarAutoSync() {
+      restoreAIQuestionsIntoBank();
       const today = getTodayDateStr();
       if (state.lastSyncDate && state.lastSyncDate !== today) {
         state.studyDay += 1;
         state.lastSyncDate = today;
         buildDailyQueue();
         saveState();
-        showToast(`New day detected! Synced Day ${state.studyDay} fresh questions.`);
+        showToast(`New day detected! Synced Day ${state.studyDay} — fetching fresh AI questions...`);
+        refreshDailyWithAI(6);
       } else if (!state.dailyQueue || state.dailyQueue.length === 0) {
         buildDailyQueue();
         saveState();
@@ -2249,7 +2251,7 @@
       state.dailyQueue = [...freshPick, ...wrongIds.slice(0, 2)];
     }
 
-    function syncNextDayManual() {
+    async function syncNextDayManual() {
       const pendingToday = state.dailyQueue.filter(id => !state.attemptHistory.some(a => a.qId === id && a.day === state.studyDay));
       const today = getTodayDateStr();
       if (pendingToday.length > 0 && state.lastSyncDate === today) {
@@ -2258,10 +2260,9 @@
       }
       state.studyDay += 1;
       state.lastSyncDate = today;
-      buildDailyQueue();
-      saveState();
+      await refreshDailyWithAI(6);
       renderAll();
-      showToast(`Day ${state.studyDay} unlocked! Fresh unseen questions are ready.`);
+      showToast(`Day ${state.studyDay} unlocked! Fresh AI questions are ready.`);
     }
 
     // ==================== UI & NAVIGATION ====================
@@ -3251,12 +3252,9 @@
       document.getElementById('practice-mode').addEventListener('change', renderPractice);
       document.getElementById('btn-sync-day').addEventListener('click', syncNextDayManual);
       document.getElementById('btn-practice-sync').addEventListener('click', syncNextDayManual);
-      document.getElementById('btn-practice-fresh').addEventListener('click', () => {
+      document.getElementById('btn-practice-fresh').addEventListener('click', async () => {
         document.getElementById('practice-mode').value = 'daily';
-        buildDailyQueue();
-        saveState();
-        renderPractice();
-        showToast('Loaded fresh unseen questions from new topics!');
+        await refreshDailyWithAI(6);
       });
 
       document.getElementById('filter-history-result').addEventListener('change', renderHistory);
@@ -4108,29 +4106,52 @@
     let rapidSession = null;
     let rapidTimerInterval = null;
 
-    function startRapidTest(customQs, customMins, customSub) {
+    async function startRapidTest(customQs, customMins, customSub) {
       const count = Math.max(1, Math.min(100, parseInt(customQs || document.getElementById('rapid-count').value, 10) || 10));
       const mins = Math.max(1, Math.min(180, parseInt(customMins || document.getElementById('rapid-mins').value, 10) || 5));
       const sub = customSub || document.getElementById('rapid-subject').value;
 
-      let pool = sub === 'ALL' ? [...QUESTION_BANK] : QUESTION_BANK.filter(q => q.subject === sub);
-      state.rapidSeenIds = Array.isArray(state.rapidSeenIds) ? state.rapidSeenIds : [];
-      const seenSet = new Set(state.rapidSeenIds);
-      let unseenPool = pool.filter(q => !seenSet.has(q.id));
+      const rapidBtn = document.getElementById('btn-start-rapid');
+      const prevBtnHtml = rapidBtn ? rapidBtn.innerHTML : '';
+      if (rapidBtn) {
+        rapidBtn.disabled = true;
+        rapidBtn.textContent = '🤖 Generating AI Questions...';
+      }
+      showToast('🤖 Fetching fresh AI questions for Rapid Practice...');
 
-      let selected = [];
-      if (unseenPool.length >= count) {
-        selected = pickDiverseQuestions(unseenPool, count);
-      } else {
-        selected = pickDiverseQuestions(unseenPool, unseenPool.length);
-        // Reset seen IDs for this pool and top up with remaining questions (avoiding duplicates)
-        const poolIds = new Set(pool.map(q => q.id));
-        state.rapidSeenIds = state.rapidSeenIds.filter(id => !poolIds.has(id));
-        const selectedIds = new Set(selected.map(q => q.id));
-        const remainder = pool.filter(q => !selectedIds.has(q.id));
-        selected = [...selected, ...pickDiverseQuestions(remainder, Math.min(count - selected.length, remainder.length))];
+      let aiFresh = [];
+      try {
+        aiFresh = await fetchAIQuestionsBatch(Math.min(count, 10), sub);
+      } catch (e) {}
+
+      if (rapidBtn) {
+        rapidBtn.disabled = false;
+        rapidBtn.innerHTML = prevBtnHtml;
+      }
+
+      let selected = [...aiFresh];
+      const remainingNeed = count - selected.length;
+      if (remainingNeed > 0) {
+        let pool = sub === 'ALL' ? [...QUESTION_BANK] : QUESTION_BANK.filter(q => q.subject === sub);
+        const aiIds = new Set(selected.map(q => q.id));
+        pool = pool.filter(q => !aiIds.has(q.id));
+        state.rapidSeenIds = Array.isArray(state.rapidSeenIds) ? state.rapidSeenIds : [];
+        const seenSet = new Set(state.rapidSeenIds);
+        let unseenPool = pool.filter(q => !seenSet.has(q.id));
+
+        if (unseenPool.length >= remainingNeed) {
+          selected = [...selected, ...pickDiverseQuestions(unseenPool, remainingNeed)];
+        } else {
+          const part1 = pickDiverseQuestions(unseenPool, unseenPool.length);
+          const poolIds = new Set(pool.map(q => q.id));
+          state.rapidSeenIds = state.rapidSeenIds.filter(id => !poolIds.has(id));
+          const usedIds = new Set([...selected, ...part1].map(q => q.id));
+          const remainder = pool.filter(q => !usedIds.has(q.id));
+          selected = [...selected, ...part1, ...pickDiverseQuestions(remainder, Math.min(remainingNeed - part1.length, remainder.length))];
+        }
       }
       if (selected.length === 0) { showToast('No questions found for this selection.'); return; }
+      state.rapidSeenIds = Array.isArray(state.rapidSeenIds) ? state.rapidSeenIds : [];
       selected.forEach(q => {
         if (!state.rapidSeenIds.includes(q.id)) state.rapidSeenIds.push(q.id);
       });
@@ -4678,49 +4699,121 @@
     }
 
 
-    // ==================== AI QUESTION GENERATOR (WITH ANSWERS & BADGE) ====================
-    async function generateAIQuestions() {
-      showToast('Generating fresh 2026 probable MCQs with answers...');
-      let generated = [];
+    // ==================== AI QUESTION GENERATOR (AUTO-SWAP FOR DAILY & RAPID PRACTICE) ====================
+    const AI_TOPIC_POOL = [
+      'Liver Function Tests (Bilirubin, AST, ALT, ALP, GGT)',
+      'Kidney Function Tests (Urea, Creatinine, eGFR, Uric Acid)',
+      'Thyroid Function (TSH, T3, T4) & Endocrine Hormones',
+      'Cardiac Markers (Troponin I, CK-MB, Myoglobin) & Lipid Profile',
+      'ABG, Acid-Base Balance & Electrolytes (Na+, K+, Cl-)',
+      'Diabetes Mellitus, Renal Threshold & HbA1c',
+      'PCR, RT-PCR & Blotting Techniques',
+      'Tumour Markers (PSA, AFP, CEA, CA-125, CA 19-9)',
+      'Hematology: RBC Indices, Reticulocytes, Anemia & ESR',
+      'Coagulation (PT, aPTT, INR) & Vacutainer Color Codes',
+      'Blood Bank: ABO/Rh, Cross-match, Coombs, CPDA-1/SAGM & TTI',
+      'CSF, Pleural Fluid & Routine Urinalysis (Casts/Crystals)',
+      'Bacteriology: Gram Stain, ZN Stain (AFB), Culture Media & Biochemical Tests',
+      'Sterilization (Autoclave, Hot Air Oven, Filtration) & Disinfection',
+      'Virology (HIV, HBV, Dengue) & Mycology (KOH, SDA)',
+      'Parasitology (Malaria, Filariasis, Entamoeba, Helminths)',
+      'Immunology (IgG/IgM/IgA/IgE, ELISA, Widal) & Cold Chain Vaccines',
+      'Histotechnology (Fixatives, Processing, H&E, Special Stains, IHC, PAP)',
+      'Anatomy: Skeletal (206 bones), Nervous, Eye, Ear, Heart, Kidney, Reproductive, Respiratory, Muscular',
+      'Biomedical Waste (Yellow/Red/White/Blue Bins) & Lab Safety',
+      'HSC Arithmetic (HCF/LCM, Profit/Loss, SI/CI, Speed, Time & Work) & HSC English'
+    ];
 
-      try {
-        const prompt = `Generate 3 new high-yield OSSSC Medical Laboratory Technician (Odisha) MCQ questions (1 Biochemistry, 1 Microbiology/Hematology, 1 Practical/Anatomy) in strict JSON array format: [{"subject":"...","topic":"...","q":"...","opts":["A","B","C","D"],"ans":0,"exp":"..."}]. Return ONLY valid JSON.`;
-        const raw = await callGeminiRaw(prompt);
-        const jsonMatch = raw && raw.match(/\[[\s\S]*\]/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          if (Array.isArray(parsed)) {
-            generated = parsed.map((item, idx) => ({
-              id: 'AI_' + Date.now() + '_' + idx,
-              set: 'AI-2026',
-              subject: item.subject || 'Biochemistry',
-              topic: item.topic || 'AI Predicted',
-              q: item.q,
-              opts: item.opts,
-              ans: item.ans,
-              exp: item.exp
-            }));
-          }
+    function restoreAIQuestionsIntoBank() {
+      if (!state || !Array.isArray(state.aiQuestions)) return;
+      const existing = new Set(QUESTION_BANK.map(q => q.id));
+      state.aiQuestions.forEach(aq => {
+        if (aq && aq.id && !existing.has(aq.id)) {
+          QUESTION_BANK.unshift(aq);
+          existing.add(aq.id);
         }
+      });
+    }
+
+    async function fetchAIQuestionsBatch(count = 6, subjectFilter = 'ALL') {
+      const pickedTopics = shuffleArray(AI_TOPIC_POOL).slice(0, 4).join('; ');
+      const recentStems = QUESTION_BANK.slice(0, 12).map(q => q.q.slice(0, 55)).join(' | ');
+      const subInstruction = (subjectFilter && subjectFilter !== 'ALL')
+        ? `ALL questions MUST belong to the subject "${subjectFilter}".`
+        : `Spread questions across DIFFERENT subjects and topics (focus on: ${pickedTopics}).`;
+
+      const prompt = `Generate ${count} brand-new, high-yield OSSSC Medical Laboratory Technician (Odisha 2026) MCQ questions.
+${subInstruction}
+Do NOT repeat or paraphrase any of these recent questions: ${recentStems}
+Return ONLY a strict valid JSON array (no markdown) with exact schema:
+[{"subject":"Biochemistry|Anatomy & Physiology|Histopathology & Cytology|Hematology & Blood Bank|Microbiology|Practical & Lab Safety|Computer|Arithmetic|English","topic":"short topic name","q":"question text","opts":["option A","option B","option C","option D"],"ans":0,"exp":"concise explanation"}]
+Ensure "ans" is an integer 0..3 matching the correct option in "opts".`;
+
+      const raw = await callGeminiRaw(prompt);
+      if (!raw) return [];
+      const jsonMatch = raw.match(/\[[\s\S]*\]/);
+      if (!jsonMatch) return [];
+      const parsed = JSON.parse(jsonMatch[0]);
+      if (!Array.isArray(parsed)) return [];
+
+      const valid = [];
+      const stamp = Date.now();
+      parsed.forEach((item, idx) => {
+        if (item && item.q && Array.isArray(item.opts) && item.opts.length === 4 && typeof item.ans === 'number' && item.ans >= 0 && item.ans <= 3) {
+          valid.push({
+            id: `AI_${stamp}_${idx}_${Math.floor(Math.random() * 1000)}`,
+            set: 'AI-2026',
+            subject: (subjectFilter && subjectFilter !== 'ALL') ? subjectFilter : (item.subject || 'Biochemistry'),
+            topic: item.topic || 'AI Fresh Topic',
+            q: item.q,
+            opts: item.opts,
+            ans: item.ans,
+            exp: item.exp || 'Generated by Gemini AI for OSSSC LT 2026.'
+          });
+        }
+      });
+
+      if (valid.length > 0) {
+        QUESTION_BANK.unshift(...valid);
+        state.aiQuestions = [...valid, ...(state.aiQuestions || [])].slice(0, 150);
+        saveState();
+      }
+      return valid;
+    }
+
+    async function refreshDailyWithAI(count = 6) {
+      const btn = document.getElementById('btn-practice-fresh');
+      const prevText = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.textContent = '🤖 Loading AI Qs...'; }
+      showToast('🤖 Gemini AI is generating brand-new questions from fresh topics...');
+
+      let aiFresh = [];
+      try {
+        aiFresh = await fetchAIQuestionsBatch(count, 'ALL');
       } catch (e) {}
 
-      if (generated.length === 0) {
-        // Smart built-in 2026 High-Probability Generator
-        const templates = [
-          { subject: 'Biochemistry', topic: 'Lipid Profile', q: 'Which lipoprotein is known as "good cholesterol" because it transports cholesterol from tissues back to the liver?', opts: ['LDL', 'VLDL', 'HDL', 'Chylomicrons'], ans: 2, exp: 'HDL (High-Density Lipoprotein) performs reverse cholesterol transport and protects against atherosclerosis.' },
-          { subject: 'Hematology & Blood Bank', topic: 'Anticoagulants', q: 'Which anticoagulant is used in a Black-top tube for manual Westergren ESR at a 4:1 blood-to-reagent ratio?', opts: ['K2-EDTA', '3.8% Trisodium Citrate', 'Sodium Fluoride', 'Heparin'], ans: 1, exp: 'Manual Westergren ESR uses 4 parts blood to 1 part 3.8% trisodium citrate (Black top).' },
-          { subject: 'Microbiology', topic: 'Staining', q: 'Which counterstain is used in the Ziehl-Neelsen (ZN) acid-fast staining method?', opts: ['Safranin', 'Methylene Blue', 'Crystal Violet', 'Eosin'], ans: 1, exp: 'Methylene blue stains the background and non-acid-fast organisms blue, contrasting with bright red AFB.' }
-        ];
-        generated = templates.map((t, idx) => ({ id: 'AI_' + Date.now() + '_' + idx, set: 'AI-2026', ...t }));
-      }
+      if (btn) { btn.disabled = false; btn.innerHTML = prevText; }
 
-      QUESTION_BANK.unshift(...generated);
-      state.dailyQueue = [...generated.map(g => g.id), ...(state.dailyQueue || [])];
-      saveState();
-      document.getElementById('practice-mode').value = 'daily';
-      renderPractice();
-      updateDashboardKPIs();
-      showToast(`Added ${generated.length} fresh AI-2026 MCQs with answers!`);
+      if (aiFresh.length > 0) {
+        const latestStatusByQ = {};
+        state.attemptHistory.forEach(a => { latestStatusByQ[a.qId] = a.isCorrect; });
+        const aiIds = aiFresh.map(g => g.id);
+        const wrongIds = shuffleArray(Object.keys(latestStatusByQ).filter(id => !latestStatusByQ[id] && !aiIds.includes(id)));
+        state.dailyQueue = [...aiIds, ...wrongIds.slice(0, 2)];
+        saveState();
+        renderPractice();
+        updateDashboardKPIs();
+        showToast(`Swapped in ${aiFresh.length} brand-new AI questions!`);
+      } else {
+        buildDailyQueue();
+        saveState();
+        renderPractice();
+        showToast('Loaded fresh unseen questions from diverse topics!');
+      }
+    }
+
+    async function generateAIQuestions() {
+      await refreshDailyWithAI(5);
     }
 
     // ==================== SELECT ANY TEXT -> INSTANT ODIA MEANING POPOVER ====================
