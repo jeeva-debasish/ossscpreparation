@@ -260,13 +260,22 @@
           </div>
 
           <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-col justify-between gap-2.5">
-            <div>
-              <div class="text-[11px] font-extrabold text-amber-900 uppercase">Step 3 · Weak-Area Speed Drill</div>
-              <div id="hub-weak-status" class="text-xs font-bold text-slate-900 mt-0.5">Focus: Biochemistry (10 Qs · 5m)</div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-extrabold text-amber-900 uppercase">Step 3 · Weak-Area Drill</span>
+                <span id="hub-wrong-badge" class="text-[10px] font-bold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full">0 Wrong</span>
+              </div>
+              <div id="hub-weak-status" class="text-xs font-bold text-slate-900">Focus: Biochemistry (10 Qs · 5m)</div>
+              <div id="hub-weak-pills" class="flex flex-wrap gap-1"></div>
             </div>
-            <button id="btn-hub-rapid-weak" type="button" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold py-2 px-3 rounded-lg transition">
-              ⚡ Start 10-Q Rapid Drill →
-            </button>
+            <div class="flex flex-col sm:flex-row gap-1.5">
+              <button id="btn-hub-rapid-weak" type="button" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold py-2 px-2.5 rounded-lg transition">
+                ⚡ Drill Weakest →
+              </button>
+              <button id="btn-hub-drill-wrong" type="button" class="hidden flex-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold py-2 px-2.5 rounded-lg transition">
+                🎯 Fix Wrong Qs
+              </button>
+            </div>
           </div>
         </div>
 
@@ -2823,26 +2832,96 @@
       const hubDailyEl = document.getElementById('hub-daily-status');
       if (hubDailyEl) hubDailyEl.textContent = dueCount > 0 ? `${dueCount} Questions Pending Today` : `Today's Set Done! Click for Fresh AI Qs`;
 
-      let weakSub = 'Biochemistry';
+      const subjectWeightRank = {
+        'Biochemistry': 21, 'Anatomy & Physiology': 20, 'Histopathology & Cytology': 15,
+        'Hematology & Blood Bank': 14, 'Microbiology': 13, 'Practical & Lab Safety': 11,
+        'Arithmetic': 10, 'English': 5, 'Computer': 4
+      };
       const subStatsHub = {};
+      Object.keys(subjectWeightRank).forEach(s => { subStatsHub[s] = { tot: 0, ok: 0, wrong: 0 }; });
+      const latestByQHub = {};
       state.attemptHistory.forEach(a => {
+        if (!(a.qId in latestByQHub)) latestByQHub[a.qId] = a.isCorrect;
         const qObj = QUESTION_BANK.find(x => x.id === a.qId);
         if (!qObj) return;
-        subStatsHub[qObj.subject] = subStatsHub[qObj.subject] || { tot: 0, ok: 0 };
+        subStatsHub[qObj.subject] = subStatsHub[qObj.subject] || { tot: 0, ok: 0, wrong: 0 };
         subStatsHub[qObj.subject].tot++;
         if (a.isCorrect) subStatsHub[qObj.subject].ok++;
+        else subStatsHub[qObj.subject].wrong++;
       });
-      let lowestAcc = 101;
-      Object.entries(subStatsHub).forEach(([s, st]) => {
-        if (st.tot >= 2) {
-          const pct = (st.ok / st.tot) * 100;
-          if (pct < lowestAcc) { lowestAcc = pct; weakSub = s; }
-        }
-      });
+
+      const rankedWeak = Object.entries(subStatsHub).map(([sub, st]) => {
+        const acc = st.tot > 0 ? Math.round((st.ok / st.tot) * 100) : null;
+        const wt = subjectWeightRank[sub] || 5;
+        // Priority: attempted with low accuracy first, then unattempted high-weightage
+        const score = acc !== null ? (100 - acc) * 2 + st.wrong * 5 + wt * 0.5 : wt * 1.5;
+        return { sub, tot: st.tot, ok: st.ok, wrong: st.wrong, acc, score };
+      }).sort((a, b) => b.score - a.score);
+
+      const topWeak = rankedWeak[0] || { sub: 'Biochemistry', acc: null, tot: 0, wrong: 0 };
+      const weakSub = topWeak.sub;
       const hubWeakEl = document.getElementById('hub-weak-status');
-      if (hubWeakEl) hubWeakEl.textContent = `Focus: ${weakSub} (10 Qs · 5 min)`;
+      if (hubWeakEl) {
+        hubWeakEl.textContent = topWeak.acc !== null
+          ? `Weakest: ${weakSub} (${topWeak.acc}% Acc · ${topWeak.wrong} wrong)`
+          : `Priority Focus: ${weakSub} (Not drilled yet · High Weightage)`;
+      }
+
+      const weakPillsEl = document.getElementById('hub-weak-pills');
+      if (weakPillsEl) {
+        weakPillsEl.innerHTML = rankedWeak.slice(0, 3).map(item => {
+          const badge = item.acc !== null ? `${item.acc}%` : 'New';
+          const cls = (item.acc !== null && item.acc < 70)
+            ? 'bg-rose-100 text-rose-900 border-rose-300'
+            : (item.acc === null ? 'bg-white text-amber-900 border-amber-300' : 'bg-emerald-100 text-emerald-900 border-emerald-300');
+          return `<button type="button" onclick="switchTab('rapid'); startRapidTest(10, 5, '${item.sub.replace(/'/g, "\\'")}');" class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${cls} hover:opacity-80 transition" title="Click to drill ${item.sub}">${item.sub.split(' ')[0]}: ${badge}</button>`;
+        }).join('');
+      }
+
+      const pendingWrongQs = Object.keys(latestByQHub).filter(id => latestByQHub[id] === false);
+      const wrongBadgeEl = document.getElementById('hub-wrong-badge');
+      if (wrongBadgeEl) wrongBadgeEl.textContent = `${pendingWrongQs.length} Wrong to Fix`;
+
+      const hubWrongBtn = document.getElementById('btn-hub-drill-wrong');
+      if (hubWrongBtn) {
+        hubWrongBtn.classList.toggle('hidden', pendingWrongQs.length === 0);
+        hubWrongBtn.textContent = `🎯 Fix ${pendingWrongQs.length} Wrong Qs`;
+        hubWrongBtn.onclick = () => {
+          const wrongObjs = pendingWrongQs.map(id => QUESTION_BANK.find(q => q.id === id)).filter(Boolean);
+          if (wrongObjs.length === 0) return;
+          switchTab('rapid');
+          rapidSession = {
+            questions: shuffleArray(wrongObjs).slice(0, 15),
+            subjectLabel: 'Wrong Qs Revision Drill',
+            index: 0, answers: [], qStartMs: Date.now(), currentSec: 0,
+            totalAllowedSec: Math.max(3, wrongObjs.length) * 60,
+            remainingSec: Math.max(3, wrongObjs.length) * 60,
+            timedOut: false, logSaved: false, locked: false
+          };
+          if (rapidTimerInterval) clearInterval(rapidTimerInterval);
+          rapidTimerInterval = setInterval(() => {
+            if (!rapidSession || rapidSession.timedOut) return;
+            rapidSession.remainingSec = Math.max(0, rapidSession.remainingSec - 1);
+            if (!rapidSession.locked) {
+              rapidSession.currentSec = Math.floor((Date.now() - rapidSession.qStartMs) / 1000);
+              const qEl = document.getElementById('rapid-q-timer');
+              if (qEl) qEl.textContent = `${rapidSession.currentSec}s`;
+            }
+            updateRapidCountdownUI();
+            if (rapidSession.remainingSec <= 0) {
+              rapidSession.timedOut = true;
+              clearInterval(rapidTimerInterval);
+              saveTimedSessionLog();
+              renderRapidTimeUpBanner();
+            }
+          }, 1000);
+          renderRapidQuestion();
+        };
+      }
+
       const hubWeakBtn = document.getElementById('btn-hub-rapid-weak');
       if (hubWeakBtn) {
+        hubWeakBtn.textContent = `⚡ Drill ${weakSub.split(' ')[0]} →`;
         hubWeakBtn.onclick = () => {
           switchTab('rapid');
           startRapidTest(10, 5, weakSub);
