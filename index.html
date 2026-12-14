@@ -11,6 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="book_pages_data.js"></script>
+  <script src="extra_questions.js"></script>
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     .tab-active { background-color: #0f766e; color: #ffffff; }
@@ -747,6 +748,9 @@
             <button id="btn-ai-gen-qs" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg transition">
               <i data-lucide="wand-2" class="w-4 h-4"></i>
               <span>Generate AI Qs</span>
+            </button>
+            <button id="btn-practice-fresh" class="inline-flex items-center gap-1.5 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg transition">
+              <span>🔄 Load Fresh Set</span>
             </button>
             <button id="btn-practice-sync" class="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg transition">
               <i data-lucide="sparkles" class="w-4 h-4"></i>
@@ -2184,14 +2188,64 @@
       }
     }
 
+    // Merge Extra 75+ Questions across new topics (Reproductive, Respiratory, Muscular, QC, ABG, PCR, IHC, etc.)
+    if (Array.isArray(window.EXTRA_QUESTION_BANK) && window.EXTRA_QUESTION_BANK.length) {
+      const existingIds = new Set(QUESTION_BANK.map(q => q.id));
+      window.EXTRA_QUESTION_BANK.forEach(eq => {
+        if (!existingIds.has(eq.id)) QUESTION_BANK.push(eq);
+      });
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function pickDiverseQuestions(pool, count) {
+      const shuffled = shuffleArray(pool);
+      const bySub = {};
+      shuffled.forEach(q => {
+        bySub[q.subject] = bySub[q.subject] || [];
+        bySub[q.subject].push(q);
+      });
+      const subjects = shuffleArray(Object.keys(bySub));
+      const picked = [];
+      let round = 0;
+      while (picked.length < count && round < 50) {
+        let added = false;
+        for (const s of subjects) {
+          if (bySub[s].length > 0 && picked.length < count) {
+            picked.push(bySub[s].shift());
+            added = true;
+          }
+        }
+        if (!added) break;
+        round++;
+      }
+      return picked;
+    }
+
     function buildDailyQueue() {
       const attemptedSet = new Set(state.attemptHistory.map(a => a.qId));
-      const unseen = QUESTION_BANK.filter(q => !attemptedSet.has(q.id));
-      const freshPick = unseen.slice(0, 6).map(q => q.id);
+      const currentQueueSet = new Set(state.dailyQueue || []);
+      let unseen = QUESTION_BANK.filter(q => !attemptedSet.has(q.id) && !currentQueueSet.has(q.id));
+      if (unseen.length < 6) {
+        unseen = QUESTION_BANK.filter(q => !attemptedSet.has(q.id));
+      }
+      if (unseen.length === 0) {
+        unseen = QUESTION_BANK.filter(q => !currentQueueSet.has(q.id));
+      }
+      if (unseen.length === 0) unseen = [...QUESTION_BANK];
+
+      const freshPick = pickDiverseQuestions(unseen, 6).map(q => q.id);
 
       const latestStatusByQ = {};
       state.attemptHistory.forEach(a => { latestStatusByQ[a.qId] = a.isCorrect; });
-      const wrongIds = Object.keys(latestStatusByQ).filter(id => !latestStatusByQ[id] && !freshPick.includes(id));
+      const wrongIds = shuffleArray(Object.keys(latestStatusByQ).filter(id => !latestStatusByQ[id] && !freshPick.includes(id)));
       state.dailyQueue = [...freshPick, ...wrongIds.slice(0, 2)];
     }
 
@@ -3197,6 +3251,13 @@
       document.getElementById('practice-mode').addEventListener('change', renderPractice);
       document.getElementById('btn-sync-day').addEventListener('click', syncNextDayManual);
       document.getElementById('btn-practice-sync').addEventListener('click', syncNextDayManual);
+      document.getElementById('btn-practice-fresh').addEventListener('click', () => {
+        document.getElementById('practice-mode').value = 'daily';
+        buildDailyQueue();
+        saveState();
+        renderPractice();
+        showToast('Loaded fresh unseen questions from new topics!');
+      });
 
       document.getElementById('filter-history-result').addEventListener('change', renderHistory);
       document.getElementById('filter-history-subject').addEventListener('change', renderHistory);
@@ -4053,9 +4114,27 @@
       const sub = customSub || document.getElementById('rapid-subject').value;
 
       let pool = sub === 'ALL' ? [...QUESTION_BANK] : QUESTION_BANK.filter(q => q.subject === sub);
-      pool.sort(() => Math.random() - 0.5);
-      const selected = pool.slice(0, Math.min(count, pool.length));
+      state.rapidSeenIds = Array.isArray(state.rapidSeenIds) ? state.rapidSeenIds : [];
+      const seenSet = new Set(state.rapidSeenIds);
+      let unseenPool = pool.filter(q => !seenSet.has(q.id));
+
+      let selected = [];
+      if (unseenPool.length >= count) {
+        selected = pickDiverseQuestions(unseenPool, count);
+      } else {
+        selected = pickDiverseQuestions(unseenPool, unseenPool.length);
+        // Reset seen IDs for this pool and top up with remaining questions (avoiding duplicates)
+        const poolIds = new Set(pool.map(q => q.id));
+        state.rapidSeenIds = state.rapidSeenIds.filter(id => !poolIds.has(id));
+        const selectedIds = new Set(selected.map(q => q.id));
+        const remainder = pool.filter(q => !selectedIds.has(q.id));
+        selected = [...selected, ...pickDiverseQuestions(remainder, Math.min(count - selected.length, remainder.length))];
+      }
       if (selected.length === 0) { showToast('No questions found for this selection.'); return; }
+      selected.forEach(q => {
+        if (!state.rapidSeenIds.includes(q.id)) state.rapidSeenIds.push(q.id);
+      });
+      saveState();
 
       rapidSession = {
         questions: selected,
