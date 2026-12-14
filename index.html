@@ -1320,7 +1320,10 @@
         <div class="space-y-1.5">
           <div class="font-bold text-slate-800">1. Export Sync Code from This Device:</div>
           <textarea id="sync-export-code" rows="3" readonly class="w-full font-mono text-[10px] bg-slate-50 border border-slate-300 rounded-xl p-2.5"></textarea>
-          <button id="btn-copy-sync" type="button" class="w-full py-2 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">📋 Copy Sync Code</button>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button id="btn-copy-sync" type="button" class="py-2 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">📋 Copy Sync Code</button>
+            <button id="btn-copy-sync-link" type="button" class="py-2 rounded-xl font-bold bg-teal-700 hover:bg-teal-800 text-white transition">🔗 Copy 1-Click Sync Link</button>
+          </div>
         </div>
         <div class="border-t border-slate-200 pt-3 space-y-1.5">
           <div class="font-bold text-slate-800">2. Paste Sync Code from Another Device:</div>
@@ -6559,6 +6562,8 @@ Student Question: ${q}`;
             state.flashcardMastered = state.flashcardMastered || {};
             state.flashcardMastered[card.id] = true;
             saveState();
+            updateDashboardKPIs();
+            if (typeof renderCharts === 'function') renderCharts();
           }
           flashcardIdx = (flashcardIdx + 1) % Math.max(1, flashcardDeck.length);
           renderFlashcard();
@@ -6570,8 +6575,48 @@ Student Question: ${q}`;
       const syncClose = document.getElementById('btn-close-sync');
       const syncExp = document.getElementById('sync-export-code');
       const syncCopy = document.getElementById('btn-copy-sync');
+      const syncCopyLink = document.getElementById('btn-copy-sync-link');
       const syncImp = document.getElementById('sync-import-code');
       const syncApply = document.getElementById('btn-apply-sync');
+
+      function applySyncCodeString(raw) {
+        if (!raw || !raw.startsWith('OSSSC1:')) return false;
+        try {
+          const b64 = raw.slice(7);
+          const jsonStr = decodeURIComponent(escape(atob(b64)));
+          const parsed = JSON.parse(jsonStr);
+          if (!parsed || typeof parsed !== 'object') return false;
+          state = { ...getDefaultState(), ...parsed };
+          saveState();
+          if (typeof renderAll === 'function') renderAll();
+          updateDashboardKPIs();
+          if (typeof renderCharts === 'function') renderCharts();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // Auto-detect #sync=OSSSC1:... link from another device on page load
+      if (window.location.hash && window.location.hash.startsWith('#sync=OSSSC1:')) {
+        const hashCode = decodeURIComponent(window.location.hash.slice(6));
+        if (currentSessionUid && applySyncCodeString(hashCode)) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          showToast('✓ Auto-synced progress from your other device!');
+        }
+      }
+
+      // Auto-sync across open tabs on the same device
+      window.addEventListener('storage', (ev) => {
+        if (currentSessionUid && ev.key === getUserStorageKey(currentSessionUid) && ev.newValue) {
+          try {
+            state = { ...getDefaultState(), ...JSON.parse(ev.newValue) };
+            if (typeof renderAll === 'function') renderAll();
+            updateDashboardKPIs();
+            if (typeof renderCharts === 'function') renderCharts();
+          } catch (e) {}
+        }
+      });
 
       if (syncBtn && syncModal) {
         syncBtn.addEventListener('click', () => {
@@ -6601,26 +6646,25 @@ Student Question: ${q}`;
           }
         });
       }
+      if (syncCopyLink && syncExp) {
+        syncCopyLink.addEventListener('click', async () => {
+          const link = `${window.location.origin}${window.location.pathname}#sync=${encodeURIComponent(syncExp.value)}`;
+          try {
+            await navigator.clipboard.writeText(link);
+            showToast('1-Click Auto-Sync Link copied! Open it on Phone/Laptop.');
+          } catch (e) {
+            showToast('Copy failed — use Sync Code above.');
+          }
+        });
+      }
       if (syncApply && syncImp) {
         syncApply.addEventListener('click', () => {
           const raw = (syncImp.value || '').trim();
-          if (!raw.startsWith('OSSSC1:')) {
-            showToast('Invalid Sync Code (must start with OSSSC1:).');
-            return;
-          }
-          try {
-            const b64 = raw.slice(7);
-            const jsonStr = decodeURIComponent(escape(atob(b64)));
-            const parsed = JSON.parse(jsonStr);
-            if (!parsed || typeof parsed !== 'object') throw new Error('Bad data');
-            state = { ...getDefaultState(), ...parsed };
-            saveState();
-            if (typeof renderAll === 'function') renderAll();
-            updateDashboardKPIs();
+          if (applySyncCodeString(raw)) {
             syncModal.classList.add('hidden');
             showToast('Progress synced & restored on this device!');
-          } catch (e) {
-            showToast('Could not decode Sync Code. Check and try again.');
+          } else {
+            showToast('Invalid Sync Code (must start with OSSSC1:).');
           }
         });
       }
