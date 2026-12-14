@@ -2390,7 +2390,10 @@
       setTimeout(() => toast.classList.add('hidden'), 3200);
     }
 
+    let currentActiveTabName = 'dashboard';
+
     function switchTab(tabName) {
+      currentActiveTabName = tabName;
       document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
       document.getElementById(`view-${tabName}`).classList.remove('hidden');
 
@@ -2403,6 +2406,10 @@
           btn.classList.add('tab-inactive');
         }
       });
+
+      if (typeof window.__resumeStudyTimer === 'function' && ['book', 'practice', 'rapid', 'studio', 'mock', 'labvalues', 'math', 'dictionary'].includes(tabName)) {
+        window.__resumeStudyTimer();
+      }
 
       if (tabName === 'topics') renderTopics();
       if (tabName === 'practice') renderPractice();
@@ -3117,42 +3124,138 @@
 
       const stats = computeImprovementStats();
       const totalAttempts = (state.attemptHistory || []).length;
-      if (totalAttempts === 0 && (state.studySeconds || 0) === 0) {
-        box.innerHTML = `<span class="font-semibold text-indigo-900">No real quiz attempts or study time recorded yet.</span> Solve a few questions in Daily Questions or Rapid Test first, then click <strong>AI Improvement Check</strong> for an accurate analysis!`;
-        return;
-      }
+      const activeUser = typeof getActiveUser === 'function' ? getActiveUser() : { name: 'Student' };
 
-      // Compute real per-subject accuracy from attemptHistory
+      // 1. Compute complete per-subject stats
+      const allSubjects = ['Biochemistry', 'Anatomy & Physiology', 'Histopathology & Cytology', 'Hematology & Blood Bank', 'Microbiology', 'Practical & Lab Safety', 'Arithmetic', 'English', 'Computer'];
       const subMap = {};
+      allSubjects.forEach(s => { subMap[s] = { total: 0, correct: 0, wrong: 0 }; });
       (state.attemptHistory || []).forEach(a => {
         const q = QUESTION_BANK.find(x => x.id === a.qId);
         if (!q) return;
-        subMap[q.subject] = subMap[q.subject] || { total: 0, correct: 0 };
+        subMap[q.subject] = subMap[q.subject] || { total: 0, correct: 0, wrong: 0 };
         subMap[q.subject].total += 1;
         if (a.isCorrect) subMap[q.subject].correct += 1;
+        else subMap[q.subject].wrong += 1;
       });
+
+      // 2. Time & Activity breakdown
+      const totalMins = Math.floor((state.studySeconds || 0) / 60);
+      const tabSecs = state.tabSeconds || {};
+      const fmtMin = (s) => `${Math.floor((s || 0) / 60)}m ${(s || 0) % 60}s`;
+      const bp = state.bookProgress || {};
+      const readTopicsCount = Object.keys(bp.readTopics || {}).filter(k => bp.readTopics[k]).length;
+      const totalBookTopics = (window.BOOK_PDF_PAGES || []).reduce((s, c) => s + (c.sections || []).length, 0) || 160;
+
+      // 3. Recent wrong questions (unique)
+      const latestByQ = {};
+      (state.attemptHistory || []).forEach(a => { if (!(a.qId in latestByQ)) latestByQ[a.qId] = a.isCorrect; });
+      const wrongQObjs = Object.keys(latestByQ)
+        .filter(id => latestByQ[id] === false)
+        .map(id => QUESTION_BANK.find(q => q.id === id))
+        .filter(Boolean)
+        .slice(0, 5);
+
+      const subjectRowsHtml = Object.entries(subMap).map(([sub, v]) => {
+        const acc = v.total > 0 ? Math.round((v.correct / v.total) * 100) : null;
+        const statusHtml = acc === null
+          ? `<span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">⚪ Not Tested</span>`
+          : (acc < 60
+              ? `<span class="text-[10px] font-bold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full">🔴 Low Area</span>`
+              : (acc < 80
+                  ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">🟡 Needs Work</span>`
+                  : `<span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">🟢 Strong</span>`));
+        const subMins = Math.floor(((state.subjectSeconds && state.subjectSeconds[sub]) || 0) / 60);
+        return `
+          <tr class="border-t border-slate-100">
+            <td class="py-1.5 pr-2 font-bold text-slate-800">${sub}</td>
+            <td class="py-1.5 px-2 text-center">${v.total}</td>
+            <td class="py-1.5 px-2 text-center font-bold ${acc !== null && acc < 60 ? 'text-rose-700' : 'text-slate-800'}">${acc !== null ? acc + '%' : '—'}</td>
+            <td class="py-1.5 px-2 text-center text-slate-500">${subMins}m</td>
+            <td class="py-1.5 px-2 text-center">${statusHtml}</td>
+            <td class="py-1.5 pl-2 text-right">
+              <button type="button" onclick="switchTab('rapid'); startRapidTest(10, 5, '${sub.replace(/'/g, "\\'")}');" class="text-[10px] font-bold bg-teal-700 hover:bg-teal-800 text-white px-2 py-1 rounded-md transition">Drill →</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const reportShell = `
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-200 pb-2">
+            <div class="text-xs sm:text-sm font-extrabold text-indigo-950">📊 Full Performance &amp; Low-Area Analysis — ${activeUser.name}</div>
+            <span class="text-[11px] font-bold bg-white border border-indigo-200 text-indigo-800 px-2.5 py-0.5 rounded-full">Total Study: ${totalMins}m · Book: ${readTopicsCount}/${totalBookTopics} Topics</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+            <div class="bg-white rounded-lg p-2 border border-indigo-100"><strong>📖 Complete Book:</strong> ${fmtMin(tabSecs.book)}</div>
+            <div class="bg-white rounded-lg p-2 border border-indigo-100"><strong>📝 Daily Qs:</strong> ${fmtMin(tabSecs.practice)}</div>
+            <div class="bg-white rounded-lg p-2 border border-indigo-100"><strong>⚡ Rapid Drill:</strong> ${fmtMin(tabSecs.rapid)}</div>
+            <div class="bg-white rounded-lg p-2 border border-indigo-100"><strong>🧠 Study Studio:</strong> ${fmtMin(tabSecs.studio)}</div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-indigo-100 p-2.5 overflow-x-auto">
+            <div class="text-[11px] font-extrabold text-slate-700 mb-1.5">Subject-by-Subject Accuracy &amp; Low-Area Detector:</div>
+            <table class="w-full text-[11px] text-left">
+              <thead>
+                <tr class="text-slate-500">
+                  <th class="pb-1 pr-2">Subject</th>
+                  <th class="pb-1 px-2 text-center">Qs</th>
+                  <th class="pb-1 px-2 text-center">Acc</th>
+                  <th class="pb-1 px-2 text-center">Time</th>
+                  <th class="pb-1 px-2 text-center">Status</th>
+                  <th class="pb-1 pl-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>${subjectRowsHtml}</tbody>
+            </table>
+          </div>
+
+          ${wrongQObjs.length > 0 ? `
+            <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 space-y-1.5">
+              <div class="text-[11px] font-extrabold text-rose-900">🎯 Recent Mistakes to Fix Right Now (${wrongQObjs.length}):</div>
+              <ul class="space-y-1 text-[11px] text-slate-800">
+                ${wrongQObjs.map(wq => `<li>• <strong>[${wq.subject}]</strong> ${wq.q} <span class="text-emerald-800 font-bold">✓ Ans: ${wq.opts[wq.ans]}</span></li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+
+          <div id="improvement-ai-narrative" class="bg-white rounded-xl border border-indigo-200 p-3 text-xs text-slate-800">
+            <span class="font-semibold text-indigo-800">🤖 Generating Gemini AI mentor plan for your low areas...</span>
+          </div>
+        </div>
+      `;
+      box.innerHTML = reportShell;
+
+      const narrEl = document.getElementById('improvement-ai-narrative');
+      if (totalAttempts === 0 && (state.studySeconds || 0) === 0) {
+        if (narrEl) narrEl.innerHTML = `<span class="font-semibold text-indigo-900">Start reading Complete Book or solving 5–10 questions, then run Analysis again for your personalized AI action plan!</span>`;
+        return;
+      }
+
       const subjectSummary = Object.entries(subMap)
-        .map(([sub, v]) => `${sub}: ${v.correct}/${v.total} (${Math.round((v.correct / v.total) * 100)}%)`)
-        .join('; ') || 'No subject attempts yet';
+        .map(([sub, v]) => `${sub}: ${v.correct}/${v.total} (${v.total > 0 ? Math.round((v.correct / v.total) * 100) + '%' : 'Not tested'})`)
+        .join('; ');
 
       const payload = {
+        user: activeUser.name,
+        bookProgress: `${readTopicsCount}/${totalBookTopics} topics`,
         today: stats.today,
         yesterday: stats.yesterday,
         last7Days: stats.week.map(d => ({ date: d.dateStr, attempts: d.attempts, accPct: d.acc, studyMin: d.studyMin, tests: d.tests })),
         subjectAccuracy: subjectSummary
       };
 
-      box.innerHTML = `<span class="font-semibold text-indigo-800">Analyzing your real Today vs Yesterday & 7-Day data with Gemini...</span>`;
       try {
-        const prompt = `You are an honest, encouraging OSSSC Lab Technician 2026 study mentor. Analyze ONLY the real user metrics below (do NOT invent or assume any numbers not in the JSON). Compare Today vs Yesterday and the 7-day trend, highlight any real improvement or drop, and give 2 concrete next actions in simple English (3-4 short bullet points max).\n\nREAL DATA:\n${JSON.stringify(payload)}`;
+        const prompt = `You are an honest, encouraging OSSSC Lab Technician 2026 study mentor. Analyze ONLY the real user metrics below (do NOT invent any numbers). Identify the exact LOW AREAS (<70% or untested high-weightage subjects), highlight Today vs Yesterday improvement, and give a concrete 3-step plan to reach 85%+ in simple English + 1 short Odia motivating tip.\n\nREAL DATA:\n${JSON.stringify(payload)}`;
         const reply = await callGeminiRaw(prompt);
-        if (reply) {
-          box.innerHTML = `<div class="font-bold text-indigo-950 mb-1">✨ AI Improvement Analysis (Based on Your Real Data)</div><div class="whitespace-pre-line leading-relaxed">${reply.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`;
-        } else {
-          box.innerHTML = `<span class="text-rose-700 font-semibold">Could not get a response from Gemini. Check your API key or internet connection.</span>`;
+        if (reply && narrEl) {
+          narrEl.innerHTML = `<div class="font-bold text-indigo-950 mb-1">✨ Gemini AI Action Plan (To Fix Your Low Areas)</div><div class="whitespace-pre-line leading-relaxed">${reply.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`;
+        } else if (narrEl) {
+          narrEl.innerHTML = `<span class="text-slate-600">Local analysis above is complete. Connect Gemini API (Netlify Env) for live AI narrative coaching.</span>`;
         }
       } catch (e) {
-        box.innerHTML = `<span class="text-rose-700 font-semibold">Gemini API call failed. Please verify your API key and try again.</span>`;
+        if (narrEl) narrEl.innerHTML = `<span class="text-slate-600">Local analysis above is complete. (AI narrative unavailable offline.)</span>`;
       }
     }
 
@@ -3625,17 +3728,34 @@
         const sRem = sec % 60;
         return `${String(m).padStart(2, '0')}:${String(sRem).padStart(2, '0')}`;
       }
+      window.__resumeStudyTimer = () => {
+        if (!timerActive && !document.hidden) setTimerActive(true, 'Studying');
+      };
+      if (currentSessionUid && !document.hidden) setTimerActive(true, 'Studying');
       document.getElementById('header-timer').textContent = formatTimer(state.studySeconds || 0);
       setInterval(() => {
-        if (!timerActive || document.hidden) return;
+        if (!timerActive || document.hidden || !currentSessionUid) return;
         state.studySeconds = (state.studySeconds || 0) + 1;
         const todayDateKey = getTodayDateStr();
         state.dailyStudySeconds = state.dailyStudySeconds || {};
         state.dailyStudySeconds[todayDateKey] = (state.dailyStudySeconds[todayDateKey] || 0) + 1;
-        const activeTopic = TOPICS_DATA.find(t => t.id === state.activeStudioTopicId);
-        if (activeTopic) {
+        state.tabSeconds = state.tabSeconds || {};
+        state.tabSeconds[currentActiveTabName || 'dashboard'] = (state.tabSeconds[currentActiveTabName || 'dashboard'] || 0) + 1;
+
+        let activeSubject = null;
+        if (currentActiveTabName === 'studio') {
+          const activeTopic = TOPICS_DATA.find(t => t.id === state.activeStudioTopicId);
+          if (activeTopic) activeSubject = activeTopic.subject;
+        } else if (currentActiveTabName === 'book') {
+          const chNum = state.bookProgress?.currentPdfPage || 1;
+          const chObj = (window.BOOK_PDF_PAGES || []).find(c => c.pdfPage === chNum);
+          if (chObj) activeSubject = chObj.subject;
+        } else if (currentActiveTabName === 'rapid' && rapidSession && rapidSession.questions && rapidSession.questions[rapidSession.index]) {
+          activeSubject = rapidSession.questions[rapidSession.index].subject;
+        }
+        if (activeSubject) {
           state.subjectSeconds = state.subjectSeconds || {};
-          state.subjectSeconds[activeTopic.subject] = (state.subjectSeconds[activeTopic.subject] || 0) + 1;
+          state.subjectSeconds[activeSubject] = (state.subjectSeconds[activeSubject] || 0) + 1;
         }
         document.getElementById('header-timer').textContent = formatTimer(state.studySeconds);
         if (state.studySeconds % 10 === 0) {
