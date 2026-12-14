@@ -12,6 +12,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="book_pages_data.js"></script>
   <script src="extra_questions.js"></script>
+  <script src="pyq_2021.js"></script>
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     .tab-active { background-color: #0f766e; color: #ffffff; }
@@ -77,6 +78,10 @@
             <span class="hidden md:inline">Restore</span>
             <input id="input-import-backup" type="file" accept=".json" class="hidden" />
           </label>
+          <button id="btn-open-sync" class="inline-flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 px-2.5 py-1.5 rounded-lg text-xs font-bold transition" title="Sync Progress Between Phone & Laptop">
+            <span>📱</span>
+            <span class="hidden sm:inline">Phone ↔ Laptop</span>
+          </button>
           <button id="btn-open-api" class="hidden inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition" title="Connect Gemini API Key">
             <i data-lucide="key" class="w-3.5 h-3.5 text-teal-700"></i>
             <span class="hidden sm:inline" id="api-status-label">Gemini API</span>
@@ -180,6 +185,33 @@
           </div>
         </div>
       </div>
+      <!-- Daily Streak, Goal & Exam Countdown Bar -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-gradient-to-r from-orange-50 to-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-extrabold text-amber-900 uppercase">🔥 Study Streak</div>
+            <div class="text-lg font-extrabold text-slate-900"><span id="dash-streak-count">1</span> Day Streak</div>
+          </div>
+          <span class="text-[11px] font-bold bg-amber-200/70 text-amber-950 px-2.5 py-1 rounded-full">Keep Going!</span>
+        </div>
+        <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-3.5 space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-extrabold text-emerald-900 uppercase">
+            <span>🎯 Today's Goal</span>
+            <span id="dash-goal-summary" class="text-teal-800">0/15 Qs · 0/2 Ch</span>
+          </div>
+          <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-emerald-200">
+            <div id="dash-goal-bar" class="h-full bg-emerald-600 transition-all duration-300" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="bg-gradient-to-r from-indigo-50 to-slate-50 border border-indigo-200 rounded-xl p-3.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-extrabold text-indigo-900 uppercase">⏳ Exam Countdown</div>
+            <div class="text-lg font-extrabold text-slate-900"><span id="dash-exam-days">--</span> Days Left</div>
+          </div>
+          <input id="dash-exam-date" type="date" class="text-[11px] font-bold border border-indigo-200 rounded-lg px-2 py-1 bg-white text-indigo-950" title="Set OSSSC Exam Date" />
+        </div>
+      </div>
+
       <!-- KPI Strip -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
@@ -281,10 +313,12 @@
 
         <!-- 1-Click Direct Jump Strip to Every Tool -->
         <div class="flex flex-wrap gap-2 pt-1 border-t border-slate-100">
-          <button type="button" onclick="switchTab('labs')" class="text-[11px] font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-900 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition">🧪 Lab Values &amp; Tubes</button>
+          <button type="button" onclick="switchTab('labvalues')" class="text-[11px] font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-900 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition">🧪 Lab Values &amp; Tubes</button>
           <button type="button" onclick="switchTab('studio')" class="text-[11px] font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-900 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition">🖼️ 20 Anatomy/Lab Diagrams</button>
           <button type="button" onclick="switchTab('math')" class="text-[11px] font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-900 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition">🔢 Math &amp; English Tricks</button>
-          <button type="button" onclick="switchTab('odia')" class="text-[11px] font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-900 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition">🔤 Odia + AI Dictionary</button>
+          <button type="button" onclick="switchTab('dictionary')" class="text-[11px] font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-900 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition">🔤 Odia + AI Dictionary</button>
+          <button type="button" onclick="openFlashcardsModal()" class="text-[11px] font-bold bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 px-3 py-1.5 rounded-lg transition">🃏 5-Min Flashcards</button>
+          <button type="button" onclick="startPYQ2021Exam()" class="text-[11px] font-bold bg-teal-50 hover:bg-teal-100 text-teal-950 border border-teal-300 px-3 py-1.5 rounded-lg transition">📜 2021 Solved Paper (100 Qs)</button>
           <button type="button" onclick="switchTab('mock')" class="text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 px-3 py-1.5 rounded-lg transition">🏆 100-Q Full Mock Exam</button>
           <button type="button" onclick="document.getElementById('capture-modal')?.classList.remove('hidden')" class="text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-lg transition">📸 Capture Unknown Q</button>
         </div>
@@ -1246,6 +1280,56 @@
     </section>
 
   </main>
+
+  <!-- 5-Minute Swipe Flashcards Modal -->
+  <div id="flashcards-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-gradient-to-r from-purple-700 to-indigo-800 text-white px-4 py-3 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-sm font-extrabold">🃏 5-Minute Rapid Flashcards</div>
+          <div id="fc-progress-lbl" class="text-[11px] text-purple-100">0 / 0 Mastered · Tap card to flip</div>
+        </div>
+        <button id="btn-close-flashcards" class="text-white/80 hover:text-white font-bold px-2 py-1 text-sm">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div id="fc-card-box" class="min-h-[180px] bg-slate-50 border-2 border-purple-200 rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-purple-50/40 transition select-none">
+          <span id="fc-cat-badge" class="text-[10px] font-bold uppercase tracking-wider bg-purple-100 text-purple-900 px-2.5 py-0.5 rounded-full mb-2">Topic</span>
+          <div id="fc-front" class="text-sm sm:text-base font-extrabold text-slate-900">Loading...</div>
+          <div id="fc-back" class="hidden mt-3 pt-3 border-t border-purple-200 text-xs sm:text-sm font-semibold text-emerald-900 leading-relaxed"></div>
+          <div id="fc-tap-hint" class="mt-3 text-[11px] text-slate-400 font-semibold">👆 Tap anywhere on card to reveal answer</div>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-fc-again" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition">↻ Revise Again</button>
+          <button id="btn-fc-gotit" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">✓ Got It!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phone <-> Laptop Sync Code Modal -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-gradient-to-r from-indigo-700 to-teal-700 text-white px-4 py-3 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-sm font-extrabold">📱 Phone ↔ Laptop Instant Sync</div>
+          <div class="text-[11px] text-indigo-100">Move your entire progress between devices in 5 seconds</div>
+        </div>
+        <button id="btn-close-sync" class="text-white/80 hover:text-white font-bold px-2 py-1 text-sm">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="space-y-1.5">
+          <div class="font-bold text-slate-800">1. Export Sync Code from This Device:</div>
+          <textarea id="sync-export-code" rows="3" readonly class="w-full font-mono text-[10px] bg-slate-50 border border-slate-300 rounded-xl p-2.5"></textarea>
+          <button id="btn-copy-sync" type="button" class="w-full py-2 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">📋 Copy Sync Code</button>
+        </div>
+        <div class="border-t border-slate-200 pt-3 space-y-1.5">
+          <div class="font-bold text-slate-800">2. Paste Sync Code from Another Device:</div>
+          <textarea id="sync-import-code" rows="3" placeholder="Paste OSSSC1:... sync code here" class="w-full font-mono text-[10px] bg-white border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:border-teal-600"></textarea>
+          <button id="btn-apply-sync" type="button" class="w-full py-2 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">✓ Restore Progress on This Device</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Floating "Select Any Text -> Instant Odia Meaning" Popover -->
   <div id="odia-selection-popover" class="fixed z-50 hidden max-w-xs sm:max-w-sm bg-slate-900 text-white rounded-2xl shadow-2xl border border-amber-400/50 p-3.5 space-y-1.5 text-xs">
@@ -2307,12 +2391,56 @@
       }
     }
 
-    // Merge Extra 75+ Questions across new topics (Reproductive, Respiratory, Muscular, QC, ABG, PCR, IHC, etc.)
+    // Merge Extra 75+ Questions & Official 100 OSSSC LT-2021 PYQ Questions
     if (Array.isArray(window.EXTRA_QUESTION_BANK) && window.EXTRA_QUESTION_BANK.length) {
       const existingIds = new Set(QUESTION_BANK.map(q => q.id));
       window.EXTRA_QUESTION_BANK.forEach(eq => {
-        if (!existingIds.has(eq.id)) QUESTION_BANK.push(eq);
+        if (!existingIds.has(eq.id)) { QUESTION_BANK.push(eq); existingIds.add(eq.id); }
       });
+    }
+    if (Array.isArray(window.PYQ_2021_BANK) && window.PYQ_2021_BANK.length) {
+      const existingIds = new Set(QUESTION_BANK.map(q => q.id));
+      window.PYQ_2021_BANK.forEach(pq => {
+        if (!existingIds.has(pq.id)) { QUESTION_BANK.push(pq); existingIds.add(pq.id); }
+      });
+    }
+
+    function startPYQ2021Exam() {
+      const pyqQs = (window.PYQ_2021_BANK && window.PYQ_2021_BANK.length) ? [...window.PYQ_2021_BANK] : QUESTION_BANK.filter(q => q.set === 'PYQ-2021');
+      if (pyqQs.length === 0) { showToast('2021 Solved Paper not loaded.'); return; }
+      switchTab('rapid');
+      rapidSession = {
+        questions: pyqQs,
+        subjectLabel: 'Official OSSSC LT-2021 Paper (100 Qs)',
+        index: 0,
+        answers: [],
+        qStartMs: Date.now(),
+        currentSec: 0,
+        totalAllowedSec: 120 * 60,
+        remainingSec: 120 * 60,
+        timedOut: false,
+        logSaved: false,
+        locked: false
+      };
+      if (rapidTimerInterval) clearInterval(rapidTimerInterval);
+      rapidTimerInterval = setInterval(() => {
+        if (!rapidSession || rapidSession.timedOut) return;
+        rapidSession.remainingSec = Math.max(0, rapidSession.remainingSec - 1);
+        if (!rapidSession.locked) {
+          rapidSession.currentSec = Math.floor((Date.now() - rapidSession.qStartMs) / 1000);
+          const qEl = document.getElementById('rapid-q-timer');
+          if (qEl) qEl.textContent = `${rapidSession.currentSec}s`;
+        }
+        updateRapidCountdownUI();
+        if (rapidSession.remainingSec <= 0) {
+          rapidSession.timedOut = true;
+          clearInterval(rapidTimerInterval);
+          saveTimedSessionLog();
+          renderRapidTimeUpBanner();
+        }
+      }, 1000);
+      renderRapidQuestion();
+      showToast('Started Official OSSSC LT-2021 Paper (100 Qs · 120m)!');
     }
 
     function shuffleArray(arr) {
@@ -2987,6 +3115,55 @@
         headlineEl.textContent = `Day ${state.studyDay}: All Priority-1 Core Topics Cleared!`;
         adviceEl.textContent = `Now lock in Microbiology (13 Qs), Practical/CSSD/Immunology (11 Qs), and daily Arithmetic (10 Qs) to push past 78–80% marks.`;
       }
+
+      // Update Streak, Today's Goal & Exam Countdown
+      const todayKey = getTodayDateStr();
+      state.streakDates = Array.isArray(state.streakDates) ? state.streakDates : [];
+      if (currentSessionUid && !state.streakDates.includes(todayKey)) {
+        state.streakDates.push(todayKey);
+      }
+      let streakCount = 0;
+      const checkD = new Date();
+      for (let i = 0; i < 365; i++) {
+        const dStr = typeof getLocalDateStr === 'function' ? getLocalDateStr(checkD) : checkD.toISOString().slice(0, 10);
+        if (state.streakDates.includes(dStr)) {
+          streakCount++;
+          checkD.setDate(checkD.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      const streakEl = document.getElementById('dash-streak-count');
+      if (streakEl) streakEl.textContent = Math.max(1, streakCount);
+
+      const qsTodayCount = (state.attemptHistory || []).filter(a => a.dateStr === todayKey).length;
+      const chReadCount = Object.keys((state.bookProgress && state.bookProgress.readPdfPages) || {}).length;
+      const goalSumEl = document.getElementById('dash-goal-summary');
+      const goalBarEl = document.getElementById('dash-goal-bar');
+      const goalPct = Math.min(100, Math.round(((Math.min(15, qsTodayCount) / 15) * 0.7 + (Math.min(2, chReadCount) / 2) * 0.3) * 100));
+      if (goalSumEl) goalSumEl.textContent = `${qsTodayCount}/15 Qs · ${chReadCount}/40 Ch`;
+      if (goalBarEl) goalBarEl.style.width = `${goalPct}%`;
+
+      const examDateInp = document.getElementById('dash-exam-date');
+      const examDaysEl = document.getElementById('dash-exam-days');
+      const savedExamDate = state.examDate || '2026-12-28';
+      if (examDateInp) {
+        if (examDateInp.value !== savedExamDate) examDateInp.value = savedExamDate;
+        if (!examDateInp.dataset.wired) {
+          examDateInp.dataset.wired = '1';
+          examDateInp.addEventListener('change', () => {
+            state.examDate = examDateInp.value || '2026-12-28';
+            saveState();
+            updateDashboardKPIs();
+          });
+        }
+      }
+      if (examDaysEl) {
+        const diffMs = new Date(savedExamDate + 'T00:00:00').getTime() - new Date(todayKey + 'T00:00:00').getTime();
+        const daysLeft = Math.max(0, Math.ceil(diffMs / 86400000));
+        examDaysEl.textContent = daysLeft;
+      }
+
       renderImprovementTracker();
     }
 
@@ -5689,6 +5866,7 @@ Student Question: ${q}`;
       });
       updateCoachHistBadge();
       initCaptureModal();
+      initFlashcardsAndSyncModals();
       const dashSearchInp = document.getElementById('dash-universal-search');
       const dashSearchClr = document.getElementById('btn-dash-search-clear');
       const dashSearchRes = document.getElementById('dash-universal-results');
@@ -6297,6 +6475,155 @@ Student Question: ${q}`;
       const chapters = window.BOOK_PDF_PAGES || [];
       const firstCh = chapters.find(c => c.day === clamped + 1);
       goToPdfPage(firstCh ? firstCh.pdfPage : 1);
+    }
+
+    // ==================== 5-MINUTE SWIPE FLASHCARDS & PHONE-LAPTOP SYNC ====================
+    let flashcardDeck = [];
+    let flashcardIdx = 0;
+
+    function buildFlashcardDeck() {
+      const cards = [];
+      (typeof BASE_LAB_VALUES !== 'undefined' ? BASE_LAB_VALUES : []).slice(0, 26).forEach((lv, i) => {
+        cards.push({
+          id: `fc_lv_${i}`,
+          cat: lv.cat || 'Lab Value',
+          front: `${lv.name} — Normal Range / Tube / Bin?`,
+          back: `${lv.range} · ${lv.note}`
+        });
+      });
+      (typeof BASE_FORMULAS !== 'undefined' ? BASE_FORMULAS : []).slice(0, 14).forEach((fm, i) => {
+        cards.push({
+          id: `fc_fm_${i}`,
+          cat: fm.cat || 'Formula',
+          front: `${fm.title} — Formula & 10-Sec Trick?`,
+          back: `${fm.formula} | ${fm.trick}`
+        });
+      });
+      const mastered = (state.flashcardMastered || {});
+      return shuffleArray(cards).sort((a, b) => (mastered[a.id] ? 1 : 0) - (mastered[b.id] ? 1 : 0));
+    }
+
+    function renderFlashcard() {
+      if (!flashcardDeck.length) flashcardDeck = buildFlashcardDeck();
+      const card = flashcardDeck[flashcardIdx % flashcardDeck.length];
+      const masteredCount = Object.keys(state.flashcardMastered || {}).length;
+      const progLbl = document.getElementById('fc-progress-lbl');
+      if (progLbl) progLbl.textContent = `${masteredCount} / ${flashcardDeck.length} Mastered · Card ${(flashcardIdx % flashcardDeck.length) + 1}`;
+      const catEl = document.getElementById('fc-cat-badge');
+      const frontEl = document.getElementById('fc-front');
+      const backEl = document.getElementById('fc-back');
+      const hintEl = document.getElementById('fc-tap-hint');
+      if (catEl) catEl.textContent = card.cat;
+      if (frontEl) frontEl.textContent = card.front;
+      if (backEl) { backEl.textContent = card.back; backEl.classList.add('hidden'); }
+      if (hintEl) hintEl.classList.remove('hidden');
+    }
+
+    function openFlashcardsModal() {
+      flashcardDeck = buildFlashcardDeck();
+      flashcardIdx = 0;
+      renderFlashcard();
+      const modal = document.getElementById('flashcards-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function initFlashcardsAndSyncModals() {
+      const fcModal = document.getElementById('flashcards-modal');
+      const fcClose = document.getElementById('btn-close-flashcards');
+      const fcBox = document.getElementById('fc-card-box');
+      const fcAgain = document.getElementById('btn-fc-again');
+      const fcGotIt = document.getElementById('btn-fc-gotit');
+
+      if (fcClose && fcModal) {
+        fcClose.addEventListener('click', () => fcModal.classList.add('hidden'));
+        fcModal.addEventListener('click', (e) => { if (e.target === fcModal) fcModal.classList.add('hidden'); });
+      }
+      if (fcBox) {
+        fcBox.addEventListener('click', () => {
+          const backEl = document.getElementById('fc-back');
+          const hintEl = document.getElementById('fc-tap-hint');
+          if (backEl) backEl.classList.toggle('hidden');
+          if (hintEl && backEl) hintEl.classList.toggle('hidden', !backEl.classList.contains('hidden'));
+        });
+      }
+      if (fcAgain) {
+        fcAgain.addEventListener('click', () => {
+          flashcardIdx = (flashcardIdx + 1) % Math.max(1, flashcardDeck.length);
+          renderFlashcard();
+        });
+      }
+      if (fcGotIt) {
+        fcGotIt.addEventListener('click', () => {
+          const card = flashcardDeck[flashcardIdx % flashcardDeck.length];
+          if (card) {
+            state.flashcardMastered = state.flashcardMastered || {};
+            state.flashcardMastered[card.id] = true;
+            saveState();
+          }
+          flashcardIdx = (flashcardIdx + 1) % Math.max(1, flashcardDeck.length);
+          renderFlashcard();
+        });
+      }
+
+      const syncBtn = document.getElementById('btn-open-sync');
+      const syncModal = document.getElementById('sync-modal');
+      const syncClose = document.getElementById('btn-close-sync');
+      const syncExp = document.getElementById('sync-export-code');
+      const syncCopy = document.getElementById('btn-copy-sync');
+      const syncImp = document.getElementById('sync-import-code');
+      const syncApply = document.getElementById('btn-apply-sync');
+
+      if (syncBtn && syncModal) {
+        syncBtn.addEventListener('click', () => {
+          try {
+            const jsonStr = JSON.stringify(state);
+            const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+            if (syncExp) syncExp.value = `OSSSC1:${b64}`;
+          } catch (e) {
+            if (syncExp) syncExp.value = 'Error generating sync code';
+          }
+          syncModal.classList.remove('hidden');
+        });
+      }
+      if (syncClose && syncModal) {
+        syncClose.addEventListener('click', () => syncModal.classList.add('hidden'));
+        syncModal.addEventListener('click', (e) => { if (e.target === syncModal) syncModal.classList.add('hidden'); });
+      }
+      if (syncCopy && syncExp) {
+        syncCopy.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(syncExp.value);
+            showToast('Sync Code copied! Paste it on your Phone/Laptop.');
+          } catch (e) {
+            syncExp.select();
+            document.execCommand('copy');
+            showToast('Sync Code copied!');
+          }
+        });
+      }
+      if (syncApply && syncImp) {
+        syncApply.addEventListener('click', () => {
+          const raw = (syncImp.value || '').trim();
+          if (!raw.startsWith('OSSSC1:')) {
+            showToast('Invalid Sync Code (must start with OSSSC1:).');
+            return;
+          }
+          try {
+            const b64 = raw.slice(7);
+            const jsonStr = decodeURIComponent(escape(atob(b64)));
+            const parsed = JSON.parse(jsonStr);
+            if (!parsed || typeof parsed !== 'object') throw new Error('Bad data');
+            state = { ...getDefaultState(), ...parsed };
+            saveState();
+            if (typeof renderAll === 'function') renderAll();
+            updateDashboardKPIs();
+            syncModal.classList.add('hidden');
+            showToast('Progress synced & restored on this device!');
+          } catch (e) {
+            showToast('Could not decode Sync Code. Check and try again.');
+          }
+        });
+      }
     }
 
   </script>
