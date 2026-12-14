@@ -30,12 +30,22 @@ exports.handler = async function (event) {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing prompt' }) };
     }
 
+    const parts = [{ text: prompt }];
+    if (body.imageBase64 && body.mimeType) {
+      parts.push({
+        inlineData: {
+          mimeType: body.mimeType,
+          data: body.imageBase64
+        }
+      });
+    }
+
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
     const resp = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }]
+        contents: [{ parts }]
       })
     });
 

@@ -1195,6 +1195,52 @@
     <span id="toast-msg">Synced!</span>
   </div>
 
+  <!-- Floating "Capture Question" & "Coach" Buttons -->
+  <button id="btn-capture-fab" class="fixed bottom-4 right-32 sm:right-36 z-40 inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white px-3.5 py-2.5 rounded-full shadow-xl border border-white/20 transition transform hover:scale-105" title="Capture any question (Photo / Screenshot / Screen) for Easy English + Odia Answer">
+    <span>📸</span>
+    <span class="text-xs sm:text-sm font-extrabold tracking-wide">Capture Q</span>
+  </button>
+
+  <!-- Capture Question Modal (English + Odia + Easy Method) -->
+  <div id="capture-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="bg-gradient-to-r from-amber-600 to-orange-700 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <div class="text-sm font-extrabold">📸 Capture &amp; Solve Question (EN + ଓଡ଼ିଆ)</div>
+          <div class="text-[11px] text-amber-100">Take photo, upload screenshot, or grab current screen question!</div>
+        </div>
+        <button id="btn-close-capture" class="text-white/80 hover:text-white font-bold px-2 py-1 text-sm">✕</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto text-xs sm:text-sm">
+        <div class="flex flex-wrap gap-2">
+          <label class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 py-2 rounded-xl cursor-pointer transition">
+            <span>📷 Take Photo / Upload Screenshot</span>
+            <input id="capture-img-input" type="file" accept="image/*" capture="environment" class="hidden" />
+          </label>
+          <button id="btn-capture-current" type="button" class="inline-flex items-center gap-1.5 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs px-3 py-2 rounded-xl transition">
+            <span>⚡ Grab Screen Question</span>
+          </button>
+        </div>
+
+        <div id="capture-img-preview-wrap" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-2 flex items-center justify-between gap-2">
+          <img id="capture-img-preview" src="" alt="Captured Question" class="max-h-36 rounded-lg object-contain" />
+          <button id="btn-capture-clear-img" type="button" class="text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg">Remove Photo</button>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Question Text (or add a note about your photo):</label>
+          <textarea id="capture-text-input" rows="3" placeholder="Paste or type any question you don't understand (Medical, Lab, Maths, English)..." class="w-full text-xs sm:text-sm border border-slate-300 rounded-xl p-3 focus:outline-none focus:border-amber-600"></textarea>
+        </div>
+
+        <button id="btn-capture-solve" type="button" class="w-full bg-gradient-to-r from-teal-700 to-emerald-700 hover:from-teal-800 hover:to-emerald-800 text-white font-extrabold text-xs sm:text-sm py-2.5 rounded-xl shadow-sm transition">
+          ✨ Solve in Easy English + ଓଡ଼ିଆ
+        </button>
+
+        <div id="capture-result-box" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-wrap"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Floating "Coach" Doubt-Clearing Button & Drawer -->
   <button id="btn-coach-fab" class="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-teal-700 hover:from-indigo-700 hover:to-teal-800 text-white px-4 py-2.5 rounded-full shadow-xl border border-white/20 transition transform hover:scale-105" title="Ask Coach any doubt (Medical, Lab, Maths, English)">
     <i data-lucide="bot" class="w-4 h-4 text-amber-300"></i>
@@ -3786,8 +3832,49 @@
       { en: 'Transparent', od: 'ସ୍ୱଚ୍ଛ (Swachha)', cat: 'Basic/Exam', syn: 'Clear, See-through, Lucid (ସ୍ୱଚ୍ଛ)', ant: 'Opaque, Cloudy, Obscure (ଅସ୍ୱଚ୍ଛ)', def: 'Allowing light to pass through so objects behind can be seen.' },
       { en: 'Opaque', od: 'ଅସ୍ୱଚ୍ଛ (Aswachha)', cat: 'Basic/Exam', syn: 'Cloudy, Non-transparent (ଅସ୍ୱଚ୍ଛ)', ant: 'Transparent, Clear (ସ୍ୱଚ୍ଛ)', def: 'Not able to be seen through.' },
       { en: 'Diligent', od: 'ପରିଶ୍ରମୀ / ଅଧ୍ୟବସାୟୀ (Parishrami)', cat: 'Basic/Exam', syn: 'Hardworking, Industrious (ପରିଶ୍ରମୀ)', ant: 'Idle, Lazy, Negligent (ଅଳସୁଆ)', def: 'Having or showing care and conscientiousness in work.' },
-      { en: 'Optimistic', od: 'ଆଶାବାଦୀ (Ashabadi)', cat: 'Basic/Exam', syn: 'Hopeful, Positive, Confident (ଆଶାବାଦୀ)', ant: 'Pessimistic, Hopeless (ନିରାଶାବାଦୀ)', def: 'Hopeful and confident about the future.' }
+      { en: 'Optimistic', od: 'ଆଶାବାଦୀ (Ashabadi)', cat: 'Basic/Exam', syn: 'Hopeful, Positive, Confident (ଆଶାବାଦୀ)', ant: 'Pessimistic, Hopeless (ନିରାଶାବାଦୀ)', def: 'Hopeful and confident about the future.' },
+      { en: 'Sterile', od: 'ଜୀବାଣୁମୁକ୍ତ (Jibanumukta)', cat: 'Lab/Exam', syn: 'Aseptic, Germ-free, Clean', ant: 'Contaminated, Septic, Infected', def: 'Completely free from living bacteria or other microorganisms.' },
+      { en: 'Dilute', od: 'ପତଳା କରିବା (Patala Kariba)', cat: 'Lab/Exam', syn: 'Thin, Weak, Watery', ant: 'Concentrated, Strong, Thick', def: 'Make a liquid thinner or weaker by adding water or solvent.' },
+      { en: 'Concentrated', od: 'ଗାଢ଼ / ସାନ୍ଦ୍ର (Gadha)', cat: 'Lab/Exam', syn: 'Strong, Undiluted, Dense', ant: 'Dilute, Weak', def: 'Containing a high proportion of solute in a solution.' },
+      { en: 'Precipitate', od: 'ଅବକ୍ଷେପ (Abakshepa)', cat: 'Lab/Chem', syn: 'Sediment, Deposit', ant: 'Supernatant, Dissolve', def: 'Solid particles separating out from a liquid solution.' },
+      { en: 'Supernatant', od: 'ଉପର ସ୍ୱଚ୍ଛ ତରଳ (Upara Tarala)', cat: 'Lab/Chem', syn: 'Clear top liquid', ant: 'Sediment, Precipitate', def: 'Clear liquid lying above a solid residue after centrifugation.' },
+      { en: 'Sediment', od: 'ତଳ ଭାଗର ଅବଶେଷ (Talani)', cat: 'Lab/Chem', syn: 'Deposit, Residue', ant: 'Supernatant', def: 'Matter that settles to the bottom of a liquid (e.g. urine sediment).' },
+      { en: 'Turbidity', od: 'ଘୋଳିଆପଣ / ଅସ୍ୱଚ୍ଛତା (Gholiapana)', cat: 'Lab/Chem', syn: 'Cloudiness, Haziness', ant: 'Clarity, Transparency', def: 'Cloudiness or haziness of a fluid caused by suspended particles.' },
+      { en: 'Hemolysis', od: 'ରକ୍ତକଣିକା ଭାଙ୍ଗିଯିବା (RBC Breakdown)', cat: 'Hematology', syn: 'RBC rupture', ant: 'Intact RBC', def: 'Rupture/destruction of red blood cells releasing hemoglobin.' },
+      { en: 'Coagulation', od: 'ରକ୍ତ ଜମାଟ ବାନ୍ଧିବା (Clotting)', cat: 'Hematology', syn: 'Clotting, Gelation', ant: 'Anticoagulation, Lysis', def: 'Process by which liquid blood changes to a gel/blood clot.' },
+      { en: 'Agglutination', od: 'କଣିକା ଏକତ୍ରିତ ହେବା (Clumping)', cat: 'Blood Bank', syn: 'Clumping', ant: 'Dispersion', def: 'Clumping of cells/particles (e.g. RBCs with anti-A/anti-B).' },
+      { en: 'Glycosuria', od: 'ମୂତ୍ରରେ ଶର୍କରା (Sugar in Urine)', cat: 'Clinical Path', def: 'Presence of glucose in urine (occurs when blood sugar > 180 mg/dL).' },
+      { en: 'Proteinuria', od: 'ମୂତ୍ରରେ ପ୍ରୋଟିନ୍ (Albumin in Urine)', cat: 'Clinical Path', def: 'Presence of abnormal quantities of protein in urine.' },
+      { en: 'Ketonuria', od: 'ମୂତ୍ରରେ କିଟୋନ୍ (Ketone in Urine)', cat: 'Clinical Path', def: 'Presence of ketone bodies in urine (e.g. DKA, starvation).' },
+      { en: 'Jaundice', od: 'କାମଳ ରୋଗ (Kamala / Icterus)', cat: 'Biochemistry', syn: 'Icterus', def: 'Yellowing of skin/eyes due to elevated Bilirubin (> 2 mg/dL).' },
+      { en: 'Anemia', od: 'ରକ୍ତହୀନତା (Raktahinata)', cat: 'Hematology', def: 'Condition marked by deficiency of RBCs or hemoglobin in blood.' },
+      { en: 'Edema', od: 'ଶରୀର ଫୁଲିବା (Phuliba / Swelling)', cat: 'Medical', syn: 'Swelling, Fluid retention', def: 'Excess watery fluid collecting in cavities or tissues of the body.' },
+      { en: 'Cyanosis', od: 'ନୀଳ ପଡ଼ିଯିବା (Bluish Skin)', cat: 'Medical', def: 'Bluish discoloration of skin due to poor oxygenation.' },
+      { en: 'Hypoxia', od: 'ଅମ୍ଳଜାନ ଅଭାବ (Low Oxygen)', cat: 'Medical', ant: 'Normoxia', def: 'Deficiency in the amount of oxygen reaching the tissues.' },
+      { en: 'Necrosis', od: 'କୋଷ ମୃତ୍ୟୁ (Tissue Death)', cat: 'Histopathology', syn: 'Cell death', ant: 'Regeneration', def: 'Death of most or all cells in an organ or tissue due to injury/disease.' },
+      { en: 'Ischemia', od: 'ରକ୍ତ ପ୍ରବାହ ଅଭାବ (Low Blood Supply)', cat: 'Medical', def: 'Inadequate blood supply to an organ or part of the body.' },
+      { en: 'Inflammation', od: 'ପ୍ରଦାହ / ଫୁଲା (Pradaha)', cat: 'Medical', def: 'Localized physical response with redness, heat, swelling, and pain.' },
+      { en: 'Etiology', od: 'ରୋଗର କାରଣ ବିଜ୍ଞାନ (Cause of Disease)', cat: 'Medical', def: 'Study of the cause or origin of a disease.' },
+      { en: 'Autopsy', od: 'ଶବ ବ୍ୟବଚ୍ଛେଦ (Post-Mortem)', cat: 'Histopathology', syn: 'Post-mortem', ant: 'Biopsy (living tissue)', def: 'Examination of a dead body to determine the cause of death.' },
+      { en: 'Contagious', od: 'ସଂକ୍ରାମକ / ଛୁଆଁ (Sankramaka)', cat: 'Microbiology', syn: 'Infectious, Communicable', ant: 'Non-communicable', def: 'Spread from one person or organism to another by direct/indirect contact.' },
+      { en: 'Epidemic', od: 'ମହାମାରୀ (ଅଞ୍ଚଳିକ) / Pradurbhaba', cat: 'Microbiology', def: 'Widespread occurrence of an infectious disease in a community at a particular time.' },
+      { en: 'Pandemic', od: 'ବିଶ୍ୱ ମହାମାରୀ (Global Outbreak)', cat: 'Microbiology', def: 'Disease prevalent over a whole country or the world.' },
+      { en: 'Vector', od: 'ରୋଗବାହକ (Mosquito/Fly)', cat: 'Parasitology', def: 'Organism (e.g. Anopheles mosquito) that transmits a pathogen from one host to another.' },
+      { en: 'Carrier', od: 'ବାହକ (Asymptomatic Host)', cat: 'Microbiology', def: 'Person/animal harboring a specific infectious agent without symptoms.' },
+      { en: 'Buffer', od: 'ବଫର୍ (pH ସ୍ଥିର ରଖୁଥିବା ଦ୍ରବଣ)', cat: 'Biochemistry', def: 'Solution that resists changes in pH when acid or alkali is added.' },
+      { en: 'Mordant', od: 'ରଙ୍ଗ ସ୍ଥିରକାରୀ (Gram Iodine)', cat: 'Microbiology', def: 'Substance that fixes a dye/stain to the cell (e.g. Gram’s Iodine).' },
+      { en: 'Fixative', od: 'ଟିସୁ ସଂରକ୍ଷକ (10% Formalin)', cat: 'Histopathology', def: 'Chemical that preserves tissue structure and prevents autolysis.' },
+      { en: 'Abnormal', od: 'ଅସ୍ୱାଭାବିକ (Aswabhabika)', cat: 'Basic/Exam', syn: 'Unusual, Irregular, Atypical', ant: 'Normal, Regular, Standard', def: 'Deviating from what is normal or usual.' },
+      { en: 'Deficiency', od: 'ଅଭାବ / କମି (Abhaba)', cat: 'Basic/Exam', syn: 'Shortage, Lack, Scarcity', ant: 'Excess, Surplus, Abundance', def: 'A lack or shortage of something necessary (e.g. Vitamin deficiency).' },
+      { en: 'Excess', od: 'ଅତ୍ୟଧିକ (Atyadhika)', cat: 'Basic/Exam', syn: 'Surplus, Overflow, Extra', ant: 'Deficiency, Shortage', def: 'An amount of something that is more than necessary or normal.' },
+      { en: 'Obstruction', od: 'ଅବରୋଧ / ବାଧା (Abarodha)', cat: 'Basic/Exam', syn: 'Blockage, Barrier', ant: 'Clearance, Opening', def: 'A thing that impedes or prevents passage (e.g. biliary obstruction).' },
+      { en: 'Absorption', od: 'ଶୋଷଣ (Shoshana)', cat: 'Physiology', def: 'Process by which nutrients or water pass into blood/lymph.' },
+      { en: 'Excretion', od: 'ବର୍ଜ୍ୟ ନିଷ୍କାସନ (Nishkasana)', cat: 'Physiology', def: 'Process of eliminating waste matter from the body.' },
+      { en: 'Secretion', od: 'କ୍ଷରଣ (Ksharana)', cat: 'Physiology', def: 'Process by which substances (hormones/enzymes) are produced and discharged by cells/glands.' }
     ];
+
+    let dictAiTimer = null;
+    let lastAutoDictWord = '';
 
     function renderDictionary() {
       const q = (document.getElementById('dict-search').value || '').toLowerCase().trim();
@@ -3798,7 +3885,17 @@
       );
       const container = document.getElementById('dict-list');
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="col-span-full text-center py-6 text-xs sm:text-sm text-slate-500">No local match for "${q}". Click <strong>Live Lookup</strong> to search online (with Synonyms, Antonyms & Odia)!</div>`;
+        container.innerHTML = `<div class="col-span-full text-center py-6 text-xs sm:text-sm text-slate-500 space-y-2">
+          <div>No local match for "<strong>${q}</strong>". Asking AI for English + ଓଡ଼ିଆ meaning automatically...</div>
+          <button type="button" onclick="liveDictionaryLookup()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">🤖 Ask AI Now</button>
+        </div>`;
+        if (q.length >= 2 && q !== lastAutoDictWord) {
+          if (dictAiTimer) clearTimeout(dictAiTimer);
+          dictAiTimer = setTimeout(() => {
+            lastAutoDictWord = q;
+            liveDictionaryLookup();
+          }, 550);
+        }
         return;
       }
       const lang = (document.getElementById('dict-lang')?.value) || 'BOTH';
@@ -3869,12 +3966,28 @@
       }
 
       if (!meaning && !odiaExtra) {
-        resBox.innerHTML = `<span class="text-rose-700 font-semibold">Could not fetch "${word}" from online dictionary. Connect your Gemini API key or add it manually below.</span>`;
+        resBox.innerHTML = `<span class="text-rose-700 font-semibold">Could not fetch "${word}" right now. Make sure you are online (Netlify Gemini AI) or add it manually below.</span>`;
         return;
       }
 
+      // Auto-save AI-fetched word into user's customWords so next time it works offline too!
+      const alreadySaved = [...(state.customWords || []), ...BASE_DICTIONARY].some(w => w.en.toLowerCase() === resolvedWord.toLowerCase());
+      if (!alreadySaved && (odiaExtra || meaning)) {
+        state.customWords = state.customWords || [];
+        state.customWords.unshift({
+          en: resolvedWord,
+          od: odiaExtra || resolvedWord,
+          cat: 'AI Added',
+          def: meaning || `English/Medical term (${pos || 'word'})`
+        });
+        saveState();
+      }
+
       resBox.innerHTML = `
-        <div class="font-bold text-indigo-950">${resolvedWord} ${pos ? `<span class="text-xs font-normal text-indigo-700">(${pos})</span>` : ''}</div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-bold text-indigo-950">${resolvedWord} ${pos ? `<span class="text-xs font-normal text-indigo-700">(${pos})</span>` : ''}</div>
+          <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">✓ Saved to Dictionary</span>
+        </div>
         ${meaning ? `<p class="text-indigo-900">${meaning}</p>` : ''}
         ${odiaExtra ? `<p class="font-bold text-teal-800">Odia (ଓଡ଼ିଆ): ${odiaExtra}</p>` : `<p class="text-[11px] text-indigo-700">Tip: Connect your Gemini API key for automatic Odia translation + Synonyms & Antonyms.</p>`}
         ${synAntExtra}
@@ -4430,14 +4543,19 @@
     }
 
     // ==================== LIVE GEMINI API INTEGRATION (NETLIFY ENV + LOCAL FALLBACK) ====================
-    async function callGeminiRaw(promptText) {
+    async function callGeminiRaw(promptText, imageData = null) {
       // 1. Try Netlify Serverless Function (reads GEMINI_API_KEY from Netlify Environment Variables)
       if (window.location.protocol !== 'file:') {
         try {
+          const payload = { prompt: promptText };
+          if (imageData && imageData.base64 && imageData.mimeType) {
+            payload.imageBase64 = imageData.base64;
+            payload.mimeType = imageData.mimeType;
+          }
           const fnResp = await fetch('/.netlify/functions/gemini', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt: promptText })
+            body: JSON.stringify(payload)
           });
           if (fnResp.ok) {
             const fnData = await fnResp.json();
@@ -4447,17 +4565,127 @@
       }
       // 2. Fallback for local file:// preview if a key was saved locally
       if (!state.geminiApiKey) return null;
+      const parts = [{ text: promptText }];
+      if (imageData && imageData.base64 && imageData.mimeType) {
+        parts.push({ inlineData: { mimeType: imageData.mimeType, data: imageData.base64 } });
+      }
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
       const resp = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }] }]
+          contents: [{ parts }]
         })
       });
       if (!resp.ok) throw new Error('Gemini API error');
       const data = await resp.json();
       return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }
+
+    // ==================== CAPTURE QUESTION SOLVER (PHOTO / SCREENSHOT / SCREEN) ====================
+    let capturedImageData = null;
+
+    function initCaptureModal() {
+      const fab = document.getElementById('btn-capture-fab');
+      const modal = document.getElementById('capture-modal');
+      const closeBtn = document.getElementById('btn-close-capture');
+      const imgInput = document.getElementById('capture-img-input');
+      const prevWrap = document.getElementById('capture-img-preview-wrap');
+      const prevImg = document.getElementById('capture-img-preview');
+      const clearImgBtn = document.getElementById('btn-capture-clear-img');
+      const grabBtn = document.getElementById('btn-capture-current');
+      const txtInput = document.getElementById('capture-text-input');
+      const solveBtn = document.getElementById('btn-capture-solve');
+      const resBox = document.getElementById('capture-result-box');
+
+      if (!fab || !modal) return;
+
+      fab.addEventListener('click', () => modal.classList.remove('hidden'));
+      closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+
+      imgInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result || '';
+          const parts = dataUrl.split(',');
+          if (parts.length === 2) {
+            capturedImageData = { base64: parts[1], mimeType: file.type || 'image/jpeg' };
+            prevImg.src = dataUrl;
+            prevWrap.classList.remove('hidden');
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+
+      clearImgBtn.addEventListener('click', () => {
+        capturedImageData = null;
+        imgInput.value = '';
+        prevWrap.classList.add('hidden');
+      });
+
+      grabBtn.addEventListener('click', () => {
+        let grabbed = '';
+        if (typeof rapidSession !== 'undefined' && rapidSession && rapidSession.questions && rapidSession.questions[rapidSession.index]) {
+          const rq = rapidSession.questions[rapidSession.index];
+          grabbed = `${rq.q}\nOptions: ${rq.opts.map((o, i) => String.fromCharCode(65+i)+') '+o).join(' | ')}`;
+        } else {
+          const activeQ = document.querySelector('#quiz-container p.font-bold, #mock-stage p.font-bold, #book-page-content .text-sm.font-extrabold');
+          if (activeQ) grabbed = activeQ.textContent.trim();
+        }
+        if (grabbed) {
+          txtInput.value = grabbed;
+          showToast('Captured current question from screen!');
+        } else {
+          showToast('Open any question or upload a photo/paste text!');
+        }
+      });
+
+      solveBtn.addEventListener('click', async () => {
+        const qText = (txtInput.value || '').trim();
+        if (!qText && !capturedImageData) {
+          showToast('Please upload a question photo, grab screen question, or type a question.');
+          return;
+        }
+        resBox.classList.remove('hidden');
+        resBox.innerHTML = '<span class="font-bold text-indigo-800">🤖 Analyzing question and preparing Easy English + ଓଡ଼ିଆ solution...</span>';
+        solveBtn.disabled = true;
+
+        const prompt = `You are an expert OSSSC Lab Technician & HSC Exam Tutor.
+A student captured this question that they don't understand:
+${qText ? 'Question: ' + qText : 'Please read the question from the attached image.'}
+
+Explain it clearly on screen in BOTH English and Odia (ଓଡ଼ିଆ) using the EASIEST possible method:
+1. ✅ Correct Answer (clear & exact)
+2. 📘 Easy English Explanation (step-by-step, simple words)
+3. 📗 ସହଜ ଓଡ଼ିଆ ବୁଝାମଣା (Easy Odia Explanation in proper Odia script)
+4. ⚡ 10-Second Memory Trick / Formula`;
+
+        try {
+          const reply = await callGeminiRaw(prompt, capturedImageData);
+          if (reply) {
+            resBox.textContent = reply;
+            // Save to Coach history too
+            state.coachHistory = state.coachHistory || [];
+            state.coachHistory.unshift({
+              q: qText || '[Photo Question Captured]',
+              a: reply,
+              dateStr: getTodayDateStr(),
+              timestamp: new Date().toLocaleString()
+            });
+            saveState();
+            if (typeof updateCoachHistBadge === 'function') updateCoachHistBadge();
+          } else {
+            resBox.innerHTML = '<span class="text-rose-700 font-bold">Could not reach Gemini AI right now. Please check your Netlify GEMINI_API_KEY or internet connection.</span>';
+          }
+        } catch (err) {
+          resBox.innerHTML = `<span class="text-rose-700 font-bold">Error: ${err.message || 'AI request failed'}</span>`;
+        } finally {
+          solveBtn.disabled = false;
+        }
+      });
     }
 
 
@@ -5158,6 +5386,7 @@ Student Question: ${q}`;
         chip.addEventListener('click', () => askCoachQuestion(chip.dataset.q));
       });
       updateCoachHistBadge();
+      initCaptureModal();
       if (window.lucide) lucide.createIcons();
     })();
 
