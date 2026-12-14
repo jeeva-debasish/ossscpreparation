@@ -3288,6 +3288,8 @@
       saveState();
       renderPractice();
       updateDashboardKPIs();
+      if (typeof renderCharts === 'function') renderCharts();
+      if (typeof renderHistory === 'function') renderHistory();
     }
 
     function renderPractice() {
@@ -4540,6 +4542,8 @@
         avgSecPerQ
       });
       saveState();
+      updateDashboardKPIs();
+      if (typeof renderCharts === 'function') renderCharts();
     }
 
     function renderRapidTimeUpBanner() {
@@ -6053,12 +6057,43 @@ Student Question: ${q}`;
       }
     }
 
+    function syncBookChapterToSyllabus(chObj) {
+      if (!chObj || !Array.isArray(TOPICS_DATA)) return;
+      const subj = (chObj.subject || '').toLowerCase();
+      TOPICS_DATA.forEach(t => {
+        const tSub = (t.subject || '').toLowerCase();
+        if (subj.includes('biochem') && tSub.includes('biochem')) state.topicStatus[t.id] = 'cleared';
+        else if ((subj.includes('anatomy') || subj.includes('visual')) && tSub.includes('anatomy')) state.topicStatus[t.id] = 'cleared';
+        else if ((subj.includes('hematology') || subj.includes('blood')) && tSub.includes('hematology')) state.topicStatus[t.id] = 'cleared';
+        else if ((subj.includes('bacteriology') || subj.includes('virology') || subj.includes('parasitology') || subj.includes('immunology') || subj.includes('sterilization')) && tSub.includes('micro')) state.topicStatus[t.id] = 'cleared';
+        else if ((subj.includes('histo') || subj.includes('ihc') || subj.includes('cytology')) && tSub.includes('histo')) state.topicStatus[t.id] = 'cleared';
+        else if ((subj.includes('safety') || subj.includes('bmw') || subj.includes('lab') || subj.includes('quality') || subj.includes('clinical')) && tSub.includes('practical')) state.topicStatus[t.id] = 'cleared';
+        else if (subj.includes('arithmetic') && tSub.includes('arithmetic')) state.topicStatus[t.id] = 'cleared';
+        else if (subj.includes('english') && tSub.includes('english')) state.topicStatus[t.id] = 'cleared';
+        else if (subj.includes('computer') && tSub.includes('computer')) state.topicStatus[t.id] = 'cleared';
+      });
+    }
+
     function openBookTopic(tIdx) {
       state.bookProgress = state.bookProgress || { currentPage: 0, maxPageReached: 0, currentPdfPage: 1, maxPdfPageReached: 1, readPdfPages: {}, readTopics: {}, currentTopicIdx: null, lastReadAt: '' };
       state.bookProgress.currentTopicIdx = tIdx;
+      const chNum = state.bookProgress.currentPdfPage || 1;
+      const chapters = window.BOOK_PDF_PAGES || [];
+      const chObj = chapters.find(c => c.pdfPage === chNum);
+      const sections = (chObj && chObj.sections) || [];
+      state.bookProgress.readTopics = state.bookProgress.readTopics || {};
+      state.bookProgress.readTopics[`${chNum}-${tIdx}`] = true;
+      if (sections.length > 0 && sections.every((_, i) => state.bookProgress.readTopics[`${chNum}-${i}`])) {
+        state.bookProgress.readPdfPages = state.bookProgress.readPdfPages || {};
+        state.bookProgress.readPdfPages[chNum] = true;
+        syncBookChapterToSyllabus(chObj);
+      }
       state.bookProgress.lastReadAt = new Date().toLocaleString();
       saveState();
       renderBookPage();
+      updateDashboardKPIs();
+      if (typeof renderTopics === 'function') renderTopics();
+      if (typeof renderCharts === 'function') renderCharts();
     }
 
     function backToBookTopics() {
@@ -6079,6 +6114,7 @@ Student Question: ${q}`;
       if (allDone) {
         state.bookProgress.readPdfPages = state.bookProgress.readPdfPages || {};
         state.bookProgress.readPdfPages[chNum] = true;
+        syncBookChapterToSyllabus(chObj);
       }
       state.bookProgress.lastReadAt = new Date().toLocaleString();
       if (goNext) {
@@ -6093,6 +6129,9 @@ Student Question: ${q}`;
       }
       saveState();
       renderBookPage();
+      updateDashboardKPIs();
+      if (typeof renderTopics === 'function') renderTopics();
+      if (typeof renderCharts === 'function') renderCharts();
     }
 
     function askCoachOnBookTopic(chNum, tIdx) {
@@ -6124,6 +6163,13 @@ Student Question: ${q}`;
       const viewBook = document.getElementById('view-book');
       if (viewBook) viewBook.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+
+    // Automatic Midnight / New-Day Sync (every 60s)
+    setInterval(() => {
+      if (currentSessionUid && typeof checkCalendarAutoSync === 'function') {
+        checkCalendarAutoSync();
+      }
+    }, 60000);
 
     function goToBookPage(newIdx) {
       const total = BOOK_PAGES.length;
