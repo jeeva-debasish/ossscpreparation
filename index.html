@@ -219,6 +219,68 @@
         </div>
       </div>
 
+      <!-- ONE-STOP PREPARATION COMMAND CENTER (NO SEARCHING NEEDED) -->
+      <div class="bg-white rounded-2xl border border-teal-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-0.5 rounded-full">
+              🚀 All-in-One Study Hub · Zero Searching Needed
+            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">Complete Everything Right From Here</h3>
+          </div>
+          <div class="w-full md:w-80 relative">
+            <input id="dash-universal-search" type="text" placeholder="🔍 Search Book, Lab Value, Formula or Odia word..." class="w-full text-xs sm:text-sm border border-slate-300 rounded-xl pl-3 pr-8 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-600" />
+            <button id="btn-dash-search-clear" type="button" class="hidden absolute right-2.5 top-2 text-xs text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+        </div>
+
+        <!-- Instant Universal Search Results (Hidden until typing) -->
+        <div id="dash-universal-results" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 max-h-72 overflow-y-auto"></div>
+
+        <!-- Today's 3-Step Guided Study Plan -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="text-[11px] font-extrabold text-emerald-800 uppercase">Step 1 · Read Book</div>
+              <div id="hub-book-status" class="text-xs font-bold text-slate-900 mt-0.5">Chapter 1 · 0/160 Topics Read</div>
+            </div>
+            <button type="button" onclick="switchTab('book')" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-2 px-3 rounded-lg transition">
+              📖 Continue Complete Book →
+            </button>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="text-[11px] font-extrabold text-indigo-800 uppercase">Step 2 · Daily AI Practice</div>
+              <div id="hub-daily-status" class="text-xs font-bold text-slate-900 mt-0.5">6 Fresh Questions Ready</div>
+            </div>
+            <button type="button" onclick="switchTab('practice')" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold py-2 px-3 rounded-lg transition">
+              📝 Practice Today's Qs →
+            </button>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="text-[11px] font-extrabold text-amber-900 uppercase">Step 3 · Weak-Area Speed Drill</div>
+              <div id="hub-weak-status" class="text-xs font-bold text-slate-900 mt-0.5">Focus: Biochemistry (10 Qs · 5m)</div>
+            </div>
+            <button id="btn-hub-rapid-weak" type="button" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold py-2 px-3 rounded-lg transition">
+              ⚡ Start 10-Q Rapid Drill →
+            </button>
+          </div>
+        </div>
+
+        <!-- 1-Click Direct Jump Strip to Every Tool -->
+        <div class="flex flex-wrap gap-2 pt-1 border-t border-slate-100">
+          <button type="button" onclick="switchTab('labs')" class="text-[11px] font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-900 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition">🧪 Lab Values &amp; Tubes</button>
+          <button type="button" onclick="switchTab('studio')" class="text-[11px] font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-900 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition">🖼️ 20 Anatomy/Lab Diagrams</button>
+          <button type="button" onclick="switchTab('math')" class="text-[11px] font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-900 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition">🔢 Math &amp; English Tricks</button>
+          <button type="button" onclick="switchTab('odia')" class="text-[11px] font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-900 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition">🔤 Odia + AI Dictionary</button>
+          <button type="button" onclick="switchTab('mock')" class="text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 px-3 py-1.5 rounded-lg transition">🏆 100-Q Full Mock Exam</button>
+          <button type="button" onclick="document.getElementById('capture-modal')?.classList.remove('hidden')" class="text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-lg transition">📸 Capture Unknown Q</button>
+        </div>
+      </div>
+
       <!-- Teacher's Daily Briefing -->
       <div class="bg-gradient-to-r from-teal-800 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-md">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -2749,6 +2811,43 @@
 
       const dueCount = state.dailyQueue.filter(id => !state.attemptHistory.some(a => a.qId === id && a.day === state.studyDay)).length;
       document.getElementById('badge-due-count').textContent = dueCount;
+
+      // Update One-Stop Preparation Command Hub
+      const bp = state.bookProgress || {};
+      const chNumHub = (bp.currentPdfPage >= 1 && bp.currentPdfPage <= 40) ? bp.currentPdfPage : 1;
+      const readTopicsCountHub = Object.keys(bp.readTopics || {}).filter(k => bp.readTopics[k]).length;
+      const totalTopicsHub = (window.BOOK_PDF_PAGES || []).reduce((s, c) => s + (c.sections || []).length, 0) || 160;
+      const hubBookEl = document.getElementById('hub-book-status');
+      if (hubBookEl) hubBookEl.textContent = `Chapter ${chNumHub}/40 · ${readTopicsCountHub}/${totalTopicsHub} Topics Read`;
+
+      const hubDailyEl = document.getElementById('hub-daily-status');
+      if (hubDailyEl) hubDailyEl.textContent = dueCount > 0 ? `${dueCount} Questions Pending Today` : `Today's Set Done! Click for Fresh AI Qs`;
+
+      let weakSub = 'Biochemistry';
+      const subStatsHub = {};
+      state.attemptHistory.forEach(a => {
+        const qObj = QUESTION_BANK.find(x => x.id === a.qId);
+        if (!qObj) return;
+        subStatsHub[qObj.subject] = subStatsHub[qObj.subject] || { tot: 0, ok: 0 };
+        subStatsHub[qObj.subject].tot++;
+        if (a.isCorrect) subStatsHub[qObj.subject].ok++;
+      });
+      let lowestAcc = 101;
+      Object.entries(subStatsHub).forEach(([s, st]) => {
+        if (st.tot >= 2) {
+          const pct = (st.ok / st.tot) * 100;
+          if (pct < lowestAcc) { lowestAcc = pct; weakSub = s; }
+        }
+      });
+      const hubWeakEl = document.getElementById('hub-weak-status');
+      if (hubWeakEl) hubWeakEl.textContent = `Focus: ${weakSub} (10 Qs · 5 min)`;
+      const hubWeakBtn = document.getElementById('btn-hub-rapid-weak');
+      if (hubWeakBtn) {
+        hubWeakBtn.onclick = () => {
+          switchTab('rapid');
+          startRapidTest(10, 5, weakSub);
+        };
+      }
 
       const headlineEl = document.getElementById('mentor-headline');
       const adviceEl = document.getElementById('mentor-advice');
@@ -5387,6 +5486,84 @@ Student Question: ${q}`;
       });
       updateCoachHistBadge();
       initCaptureModal();
+      const dashSearchInp = document.getElementById('dash-universal-search');
+      const dashSearchClr = document.getElementById('btn-dash-search-clear');
+      const dashSearchRes = document.getElementById('dash-universal-results');
+      if (dashSearchInp && dashSearchRes) {
+        const runUniversalSearch = () => {
+          const q = (dashSearchInp.value || '').toLowerCase().trim();
+          if (dashSearchClr) dashSearchClr.classList.toggle('hidden', !q);
+          if (!q || q.length < 2) {
+            dashSearchRes.classList.add('hidden');
+            dashSearchRes.innerHTML = '';
+            return;
+          }
+          const hits = [];
+          (window.BOOK_PDF_PAGES || []).forEach(ch => {
+            (ch.sections || []).forEach((s, tIdx) => {
+              if (`${ch.heading} ${s.h} ${s.p}`.toLowerCase().includes(q)) {
+                hits.push({
+                  type: '📖 Book',
+                  title: `Ch ${ch.pdfPage}: ${s.h}`,
+                  sub: s.p.slice(0, 110) + '...',
+                  action: `switchTab('book'); state.bookProgress=state.bookProgress||{}; state.bookProgress.currentPdfPage=${ch.pdfPage}; state.bookProgress.currentTopicIdx=${tIdx}; saveState(); renderBookPage();`
+                });
+              }
+            });
+          });
+          (typeof BASE_LAB_VALUES !== 'undefined' ? BASE_LAB_VALUES : []).forEach(lv => {
+            if (`${lv.name} ${lv.range} ${lv.note}`.toLowerCase().includes(q)) {
+              hits.push({
+                type: '🧪 Lab',
+                title: `${lv.name} (${lv.range})`,
+                sub: lv.note,
+                action: `switchTab('labs'); document.getElementById('lab-search').value='${q.replace(/'/g, '')}'; renderLabValues();`
+              });
+            }
+          });
+          (typeof BASE_DICTIONARY !== 'undefined' ? BASE_DICTIONARY : []).forEach(dw => {
+            if (`${dw.en} ${dw.od} ${dw.def}`.toLowerCase().includes(q)) {
+              hits.push({
+                type: '🔤 Odia',
+                title: `${dw.en} — ${dw.od}`,
+                sub: dw.def,
+                action: `switchTab('odia'); document.getElementById('dict-search').value='${q.replace(/'/g, '')}'; renderDictionary();`
+              });
+            }
+          });
+          (typeof BASE_FORMULAS !== 'undefined' ? BASE_FORMULAS : []).forEach(fm => {
+            if (`${fm.title} ${fm.formula} ${fm.trick}`.toLowerCase().includes(q)) {
+              hits.push({
+                type: '🔢 Formula',
+                title: fm.title,
+                sub: fm.formula,
+                action: `switchTab('math'); document.getElementById('math-search').value='${q.replace(/'/g, '')}'; renderMathFormulas();`
+              });
+            }
+          });
+          dashSearchRes.classList.remove('hidden');
+          if (hits.length === 0) {
+            dashSearchRes.innerHTML = `<div class="text-xs text-slate-600 p-2 flex items-center justify-between"><span>No exact local match for "${q}".</span><button type="button" onclick="document.getElementById('coach-drawer').classList.remove('hidden'); askCoachQuestion('Explain ${q.replace(/'/g, '')} in simple English and Odia');" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-bold">Ask Coach AI →</button></div>`;
+          } else {
+            dashSearchRes.innerHTML = hits.slice(0, 10).map(h => `
+              <button type="button" onclick="${h.action}" class="w-full text-left bg-white hover:bg-teal-50 border border-slate-200 rounded-lg p-2.5 flex items-center justify-between gap-2 transition">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-900 truncate"><span class="text-teal-700 mr-1">${h.type}</span> ${h.title}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${h.sub}</div>
+                </div>
+                <span class="shrink-0 text-[11px] font-bold text-teal-700">Open →</span>
+              </button>
+            `).join('');
+          }
+        };
+        dashSearchInp.addEventListener('input', runUniversalSearch);
+        if (dashSearchClr) {
+          dashSearchClr.addEventListener('click', () => {
+            dashSearchInp.value = '';
+            runUniversalSearch();
+          });
+        }
+      }
       if (window.lucide) lucide.createIcons();
     })();
 
