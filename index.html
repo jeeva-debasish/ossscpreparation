@@ -5159,18 +5159,26 @@
 
       grabBtn.addEventListener('click', () => {
         let grabbed = '';
-        if (typeof rapidSession !== 'undefined' && rapidSession && rapidSession.questions && rapidSession.questions[rapidSession.index]) {
+        const visibleTab = typeof currentActiveTabName !== 'undefined' ? currentActiveTabName : 'dashboard';
+        if (visibleTab === 'rapid' && typeof rapidSession !== 'undefined' && rapidSession && rapidSession.questions && rapidSession.questions[rapidSession.index]) {
           const rq = rapidSession.questions[rapidSession.index];
           grabbed = `${rq.q}\nOptions: ${rq.opts.map((o, i) => String.fromCharCode(65+i)+') '+o).join(' | ')}`;
-        } else {
-          const activeQ = document.querySelector('#quiz-container p.font-bold, #mock-stage p.font-bold, #book-page-content .text-sm.font-extrabold');
+        } else if (visibleTab === 'mock' && typeof mockSession !== 'undefined' && mockSession && mockSession.questions && mockSession.questions[mockSession.index]) {
+          const mq = mockSession.questions[mockSession.index];
+          grabbed = `${mq.q}\nOptions: ${mq.opts.map((o, i) => String.fromCharCode(65+i)+') '+o).join(' | ')}`;
+        } else if (visibleTab === 'practice') {
+          const activeQ = document.querySelector('#view-practice:not(.hidden) #quiz-container p.font-bold');
           if (activeQ) grabbed = activeQ.textContent.trim();
+        } else if (visibleTab === 'book') {
+          const activeH = document.querySelector('#view-book:not(.hidden) #book-page-content .text-teal-900');
+          const activeP = document.querySelector('#view-book:not(.hidden) #book-page-content p');
+          if (activeH) grabbed = activeH.textContent.trim() + (activeP ? '\n' + activeP.textContent.trim() : '');
         }
         if (grabbed) {
           txtInput.value = grabbed;
           showToast('Captured current question from screen!');
         } else {
-          showToast('Open any question or upload a photo/paste text!');
+          showToast('Open a question in Daily Qs / Rapid / Mock / Book first, or paste/upload a photo!');
         }
       });
 
