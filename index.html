@@ -2284,15 +2284,56 @@
       return userDir.users.find(u => u.id === currentSessionUid) || { id: 'guest', name: 'Student', role: 'student' };
     }
 
+    const GLOBAL_GEMINI_KEY_STORAGE = 'osssc_lt_2026_global_gemini_key';
+
+    function getEffectiveGeminiKey() {
+      try {
+        const g = (localStorage.getItem(GLOBAL_GEMINI_KEY_STORAGE) || '').trim();
+        if (g) return g;
+      } catch (e) {}
+      if (state && state.geminiApiKey && state.geminiApiKey.trim()) return state.geminiApiKey.trim();
+      try {
+        const dir = userDir || loadUserDirectory();
+        for (const u of (dir.users || [])) {
+          const raw = localStorage.getItem(getUserStorageKey(u.id));
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && p.geminiApiKey && p.geminiApiKey.trim()) {
+              localStorage.setItem(GLOBAL_GEMINI_KEY_STORAGE, p.geminiApiKey.trim());
+              return p.geminiApiKey.trim();
+            }
+          }
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function setGlobalGeminiKey(k) {
+      const clean = (k || '').trim();
+      try {
+        if (clean) localStorage.setItem(GLOBAL_GEMINI_KEY_STORAGE, clean);
+        else localStorage.removeItem(GLOBAL_GEMINI_KEY_STORAGE);
+      } catch (e) {}
+      if (state) {
+        state.geminiApiKey = clean;
+        saveState();
+      }
+      const lbl = document.getElementById('api-status-label');
+      if (lbl) lbl.textContent = clean ? 'Gemini Connected ✓' : 'Gemini API';
+    }
+
     function applyRoleVisibility() {
       const user = getActiveUser();
       const adminTab = document.getElementById('nav-tab-admin');
       const apiBtn = document.getElementById('btn-open-api');
-      if (apiBtn) apiBtn.classList.add('hidden');
+      const lbl = document.getElementById('api-status-label');
+      if (lbl) lbl.textContent = getEffectiveGeminiKey() ? 'Gemini Connected ✓' : 'Gemini API';
       if (user.role === 'admin') {
         adminTab.classList.remove('hidden');
+        if (apiBtn) apiBtn.classList.remove('hidden');
       } else {
         adminTab.classList.add('hidden');
+        if (apiBtn) apiBtn.classList.add('hidden');
         const apiModal = document.getElementById('api-modal');
         if (apiModal) apiModal.classList.add('hidden');
         if (!document.getElementById('view-admin').classList.contains('hidden')) {
@@ -4034,24 +4075,21 @@
       });
 
       const apiModal = document.getElementById('api-modal');
-      if (state.geminiApiKey) document.getElementById('api-status-label').textContent = 'Gemini Connected ✓';
+      if (getEffectiveGeminiKey()) document.getElementById('api-status-label').textContent = 'Gemini Connected ✓';
       document.getElementById('btn-open-api').addEventListener('click', () => {
-        document.getElementById('input-gemini-key').value = state.geminiApiKey || '';
+        document.getElementById('input-gemini-key').value = getEffectiveGeminiKey();
         apiModal.classList.remove('hidden');
       });
       document.getElementById('btn-close-api').addEventListener('click', () => apiModal.classList.add('hidden'));
       document.getElementById('btn-save-api').addEventListener('click', () => {
-        state.geminiApiKey = document.getElementById('input-gemini-key').value.trim();
-        saveState();
-        document.getElementById('api-status-label').textContent = state.geminiApiKey ? 'Gemini Connected ✓' : 'Gemini API';
+        const keyVal = document.getElementById('input-gemini-key').value.trim();
+        setGlobalGeminiKey(keyVal);
         apiModal.classList.add('hidden');
-        showToast(state.geminiApiKey ? 'Gemini API Key saved!' : 'Gemini API Key cleared.');
+        showToast(keyVal ? 'Gemini API Key bound for ALL users ✓' : 'Gemini API Key cleared.');
       });
       document.getElementById('btn-clear-api').addEventListener('click', () => {
-        state.geminiApiKey = '';
+        setGlobalGeminiKey('');
         document.getElementById('input-gemini-key').value = '';
-        saveState();
-        document.getElementById('api-status-label').textContent = 'Gemini API';
         apiModal.classList.add('hidden');
         showToast('Gemini API Key removed.');
       });
@@ -5045,13 +5083,14 @@
           }
         } catch (e) {}
       }
-      // 2. Fallback for local file:// preview if a key was saved locally
-      if (!state.geminiApiKey) return null;
+      // 2. Fallback using Global Shared Gemini Key (works for ALL users once bound)
+      const sharedKey = getEffectiveGeminiKey();
+      if (!sharedKey) return null;
       const parts = [{ text: promptText }];
       if (imageData && imageData.base64 && imageData.mimeType) {
         parts.push({ inlineData: { mimeType: imageData.mimeType, data: imageData.base64 } });
       }
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(sharedKey)}`;
       const resp = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -5059,7 +5098,10 @@
           contents: [{ parts }]
         })
       });
-      if (!resp.ok) throw new Error('Gemini API error');
+      if (!resp.ok) {
+        const errBody = await resp.text().catch(() => '');
+        throw new Error(`Gemini API error (${resp.status}): ${errBody.slice(0, 120)}`);
+      }
       const data = await resp.json();
       return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     }
