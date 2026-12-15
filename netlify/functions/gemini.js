@@ -40,23 +40,32 @@ exports.handler = async function (event) {
       });
     }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts }]
-      })
-    });
+    const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+    let lastStatus = 500;
+    let lastErrText = 'Gemini API error';
 
-    if (!resp.ok) {
-      const errText = await resp.text();
-      return { statusCode: resp.status, headers, body: JSON.stringify({ error: errText || 'Gemini API error' }) };
+    for (const model of models) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }]
+        })
+      });
+
+      if (resp.ok) {
+        const data = await resp.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        return { statusCode: 200, headers, body: JSON.stringify({ text, model }) };
+      }
+
+      lastStatus = resp.status;
+      lastErrText = await resp.text();
+      if (resp.status !== 404) break;
     }
 
-    const data = await resp.json();
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    return { statusCode: 200, headers, body: JSON.stringify({ text }) };
+    return { statusCode: lastStatus, headers, body: JSON.stringify({ error: lastErrText }) };
   } catch (err) {
     return { statusCode: 500, headers, body: JSON.stringify({ error: err.message || 'Server error' }) };
   }
