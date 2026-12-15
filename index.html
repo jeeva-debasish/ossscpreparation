@@ -5131,7 +5131,10 @@
 
       if (!fab || !modal) return;
 
-      fab.addEventListener('click', () => modal.classList.remove('hidden'));
+      fab.addEventListener('click', () => {
+        if ((txtInput.value || '').trim() === 'Full 100-Question Exam Simulator Ready') txtInput.value = '';
+        modal.classList.remove('hidden');
+      });
       closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
       modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
 
@@ -5184,6 +5187,14 @@
 
       solveBtn.addEventListener('click', async () => {
         const qText = (txtInput.value || '').trim();
+        if (/^full 100-question exam simulator ready$/i.test(qText)) {
+          modal.classList.add('hidden');
+          txtInput.value = '';
+          switchTab('mock');
+          startMockExam();
+          showToast('Started Full 100-Question Exam Simulator!');
+          return;
+        }
         if (!qText && !capturedImageData) {
           showToast('Please upload a question photo, grab screen question, or type a question.');
           return;
@@ -5341,7 +5352,9 @@ Explain it clearly on screen in BOTH English and Odia (ଓଡ଼ିଆ) using th
     let mockTimerInterval = null;
 
     function startMockExam() {
-      const shuffled = [...QUESTION_BANK].sort(() => Math.random() - 0.5).slice(0, 100);
+      const shuffled = typeof pickDiverseQuestions === 'function'
+        ? pickDiverseQuestions(QUESTION_BANK, 100)
+        : shuffleArray(QUESTION_BANK).slice(0, 100);
       mockSession = {
         questions: shuffled,
         index: 0,
