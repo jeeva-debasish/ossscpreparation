@@ -10,6 +10,18 @@ exports.handler = async function (event) {
     return { statusCode: 200, headers, body: '' };
   }
 
+  if (event.httpMethod === 'GET') {
+    return {
+      statusCode: 200,
+      headers,
+      body: JSON.stringify({
+        status: 'OK',
+        keyConfigured: !!process.env.GEMINI_API_KEY || !!process.env.GOOGLE_API_KEY,
+        message: 'Gemini API is live! Use https://ltexam.netlify.app (Coach / Capture Q / AI Questions) to run prompts.'
+      })
+    };
+  }
+
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
   }
