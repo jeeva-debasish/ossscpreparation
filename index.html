@@ -5116,6 +5116,39 @@
     // ==================== CAPTURE QUESTION SOLVER (PHOTO / SCREENSHOT / SCREEN) ====================
     let capturedImageData = null;
 
+    function formatAITextToHtml(raw) {
+      if (!raw) return '';
+      let txt = String(raw)
+        .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1 / $2)')
+        .replace(/\\(?:text|mathbf|mathrm|textbf|textit)\{([^}]*)\}/g, '$1')
+        .replace(/\\times/g, '×')
+        .replace(/\\div/g, '÷')
+        .replace(/\\%/g, '%')
+        .replace(/\\left|\\right/g, '')
+        .replace(/\$\$([\s\S]*?)\$\$/g, '$1')
+        .replace(/\$([^$\n]+?)\$/g, '$1')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      return txt.split('\n').map(line => {
+        const t = line.trim();
+        if (!t) return '';
+        if (t === '---' || t === '***') return '<hr class="border-slate-200 my-1.5" />';
+        const cleanBold = (s) => s.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-slate-900">$1</strong>').replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+        if (/^#{1,4}\s+/.test(t)) {
+          return `<div class="text-xs sm:text-sm font-extrabold text-teal-900 pt-2">${cleanBold(t.replace(/^#{1,4}\s+/, ''))}</div>`;
+        }
+        if (/^[\*\-]\s+/.test(t)) {
+          return `<div class="pl-3 flex items-start gap-1.5 text-xs sm:text-sm text-slate-800"><span class="text-teal-700 font-bold">•</span><div>${cleanBold(t.replace(/^[\*\-]\s+/, ''))}</div></div>`;
+        }
+        if (/^&gt;\s*/.test(t)) {
+          return `<div class="bg-amber-50 border-l-4 border-amber-400 px-3 py-1.5 rounded-r-lg text-xs sm:text-sm font-semibold text-amber-950">${cleanBold(t.replace(/^&gt;\s*/, ''))}</div>`;
+        }
+        return `<p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${cleanBold(t)}</p>`;
+      }).filter(Boolean).join('');
+    }
+
     function initCaptureModal() {
       const fab = document.getElementById('btn-capture-fab');
       const modal = document.getElementById('capture-modal');
@@ -5211,12 +5244,16 @@ Explain it clearly on screen in BOTH English and Odia (ଓଡ଼ିଆ) using th
 1. ✅ Correct Answer (clear & exact)
 2. 📘 Easy English Explanation (step-by-step, simple words)
 3. 📗 ସହଜ ଓଡ଼ିଆ ବୁଝାମଣା (Easy Odia Explanation in proper Odia script)
-4. ⚡ 10-Second Memory Trick / Formula`;
+4. ⚡ 10-Second Memory Trick / Formula
+
+IMPORTANT FORMATTING RULE: Do NOT use LaTeX or backslash syntax (no $, $$, \\text{}, \\frac{}{}, \\times, \\mathbf, \\left, \\right). Write clean, simple plain-text math like (40 / 80) × 100 = 50% and 1 kg = 1000 g.`;
 
         try {
           const reply = await callGeminiRaw(prompt, capturedImageData);
           if (reply) {
-            resBox.textContent = reply;
+            resBox.classList.remove('whitespace-pre-wrap');
+            resBox.classList.add('space-y-1.5');
+            resBox.innerHTML = formatAITextToHtml(reply);
             // Save to Coach history too
             state.coachHistory = state.coachHistory || [];
             state.coachHistory.unshift({
