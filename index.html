@@ -3636,7 +3636,40 @@
         return;
       }
 
-      container.innerHTML = questions.map((q, idx) => {
+      let attemptedQ = 0, correctQ = 0, wrongQ = 0;
+      questions.forEach(q => {
+        const att = state.attemptHistory.find(a => a.qId === q.id && (mode === 'daily' ? a.day === state.studyDay : true));
+        if (att) {
+          attemptedQ++;
+          if (att.isCorrect) correctQ++;
+          else wrongQ++;
+        }
+      });
+      const totalQ = questions.length;
+      const netScoreSet = (correctQ - wrongQ * 0.25).toFixed(2);
+      const accPctSet = attemptedQ > 0 ? Math.round((correctQ / attemptedQ) * 100) : 0;
+      const donePctSet = totalQ > 0 ? Math.round((attemptedQ / totalQ) * 100) : 0;
+
+      const summaryBarHtml = `
+        <div class="bg-gradient-to-r from-slate-900 to-teal-950 text-white rounded-xl p-3.5 sm:p-4 space-y-2 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-extrabold text-amber-300">📊 Current Set Live Score</span>
+            <span class="font-bold text-teal-200">${attemptedQ} / ${totalQ} Attempted (${donePctSet}%)</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
+            <div class="bg-white/10 rounded-lg py-1.5 px-2"><div class="text-[10px] text-slate-300">Total Qs</div><div class="font-extrabold">${totalQ}</div></div>
+            <div class="bg-emerald-500/20 border border-emerald-400/30 rounded-lg py-1.5 px-2"><div class="text-[10px] text-emerald-200">✓ Correct</div><div class="font-extrabold text-emerald-300">${correctQ}</div></div>
+            <div class="bg-rose-500/20 border border-rose-400/30 rounded-lg py-1.5 px-2"><div class="text-[10px] text-rose-200">✗ Wrong</div><div class="font-extrabold text-rose-300">${wrongQ}</div></div>
+            <div class="bg-white/10 rounded-lg py-1.5 px-2"><div class="text-[10px] text-slate-300">Net (-0.25)</div><div class="font-extrabold text-amber-300">${netScoreSet}</div></div>
+            <div class="col-span-2 sm:col-span-1 bg-indigo-500/25 border border-indigo-400/30 rounded-lg py-1.5 px-2"><div class="text-[10px] text-indigo-200">Accuracy %</div><div class="font-extrabold text-white">${accPctSet}%</div></div>
+          </div>
+          <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+            <div class="h-full bg-amber-400 transition-all duration-300" style="width:${donePctSet}%"></div>
+          </div>
+        </div>
+      `;
+
+      container.innerHTML = summaryBarHtml + questions.map((q, idx) => {
         const todayAttempt = state.attemptHistory.find(a => a.qId === q.id && (mode === 'daily' ? a.day === state.studyDay : true));
         const isAttempted = Boolean(todayAttempt);
 
@@ -3645,7 +3678,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-md">
-                  Q${idx + 1} · ${q.subject} (${q.topic})
+                  Q${idx + 1} · ${q.subject}${q.topic ? ` (${q.topic})` : ''}
                 </span>
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${q.set === 'AI-2026' ? 'bg-indigo-100 text-indigo-800 border border-indigo-300' : 'bg-amber-100 text-amber-900 border border-amber-300'}">
                   ${q.set ? `${q.set} · High-Yield` : 'LT-2021 / 2026'}
