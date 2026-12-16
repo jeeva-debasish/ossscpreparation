@@ -3677,8 +3677,9 @@
               }).join('')}
             </div>
             ${isAttempted ? `
-              <div class="text-xs sm:text-sm bg-white border border-slate-200 rounded-lg p-3 text-slate-700">
-                <span class="font-bold text-teal-800">Teacher Explanation:</span> ${q.exp}
+              <div class="text-xs sm:text-sm bg-white border border-slate-200 rounded-lg p-3 text-slate-700 space-y-2">
+                <div><span class="font-bold text-teal-800">Teacher Explanation:</span> ${q.exp}</div>
+                <div id="practice-opt-details-${q.id}">${renderAllOptionsDetailsHtml(q, todayAttempt.selected, `practice-opt-details-${q.id}`)}</div>
               </div>
             ` : ''}
           </div>
@@ -4901,6 +4902,115 @@
       document.getElementById('btn-timeup-details').addEventListener('click', renderRapidSummary);
     }
 
+    function lookupLocalOptionMeaning(optText) {
+      const clean = (optText || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim();
+      const words = clean.split(/\s+/).filter(w => w.length >= 3);
+      if (typeof BASE_DICTIONARY !== 'undefined') {
+        const dHit = BASE_DICTIONARY.find(d => clean.includes(d.en.toLowerCase()) || words.some(w => d.en.toLowerCase() === w));
+        if (dHit) return `${dHit.def} (${dHit.od})`;
+      }
+      if (typeof BASE_LAB_VALUES !== 'undefined') {
+        const lHit = BASE_LAB_VALUES.find(l => clean.includes(l.name.toLowerCase().split('(')[0].trim()));
+        if (lHit) return `${lHit.name}: ${lHit.range} — ${lHit.note}`;
+      }
+      return '';
+    }
+
+    const optDetailFetchingSet = new Set();
+
+    function renderAllOptionsDetailsHtml(q, chosenIdx, containerId) {
+      if (!q || !Array.isArray(q.opts)) return '';
+      const hasFullOptExp = Array.isArray(q.optExp) && q.optExp.length === q.opts.length;
+
+      // Auto-fetch AI 4-option breakdown once if missing
+      if (!hasFullOptExp && containerId && !optDetailFetchingSet.has(q.id)) {
+        optDetailFetchingSet.add(q.id);
+        setTimeout(() => fetchAllOptionsDetailsWithAI(q.id, containerId, chosenIdx), 80);
+      }
+
+      const rows = q.opts.map((opt, idx) => {
+        const letter = String.fromCharCode(65 + idx);
+        const isRight = idx === q.ans;
+        const isWrongPick = idx === chosenIdx && idx !== q.ans;
+        const boxCls = isRight
+          ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+          : (isWrongPick ? 'bg-rose-50 border-rose-300 text-rose-950' : 'bg-slate-50 border-slate-200 text-slate-700');
+        const tag = isRight
+          ? '<span class="text-[10px] font-extrabold bg-emerald-600 text-white px-1.5 py-0.5 rounded">✓ Correct</span>'
+          : (isWrongPick ? '<span class="text-[10px] font-extrabold bg-rose-600 text-white px-1.5 py-0.5 rounded">✗ Your Pick</span>' : '<span class="text-[10px] font-bold bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">Other Option</span>');
+
+        let detail = '';
+        if (hasFullOptExp && q.optExp[idx]) {
+          detail = q.optExp[idx];
+        } else if (isRight) {
+          detail = q.exp || 'Correct answer for this question.';
+        } else {
+          detail = lookupLocalOptionMeaning(opt) || 'Fetching exact detail via AI...';
+        }
+        return `
+          <div class="border rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs ${boxCls} space-y-0.5">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="font-bold">${letter}. ${opt}</span>
+              ${tag}
+            </div>
+            <div class="text-slate-700 leading-snug">${detail}</div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="pt-1.5 border-t border-slate-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold text-indigo-900">📋 All Options Breakdown (Right + Wrong + Others):</span>
+            ${!hasFullOptExp ? `<button type="button" onclick="fetchAllOptionsDetailsWithAI('${q.id}', '${containerId}', ${chosenIdx}, true)" class="text-[10px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded transition">🤖 AI Explain All 4</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${rows}</div>
+        </div>
+      `;
+    }
+
+    async function fetchAllOptionsDetailsWithAI(qId, containerId, chosenIdx, force = false) {
+      const q = QUESTION_BANK.find(x => x.id === qId) || (rapidSession && rapidSession.questions && rapidSession.questions.find(x => x.id === qId));
+      if (!q) return;
+      if (!force && Array.isArray(q.optExp) && q.optExp.length === q.opts.length) return;
+
+      const prompt = `For this OSSSC Lab Technician exam MCQ:
+Question: ${q.q}
+Options:
+A) ${q.opts[0]}
+B) ${q.opts[1]}
+C) ${q.opts[2]}
+D) ${q.opts[3]}
+Correct Answer: ${String.fromCharCode(65 + q.ans)}) ${q.opts[q.ans]}
+
+Give a concise, accurate 1-sentence explanation for EACH of the 4 options (what each option is / why it is right or wrong) in simple English (with Odia term if helpful).
+Return ONLY a strict JSON array of 4 strings: ["detail for A", "detail for B", "detail for C", "detail for D"].`;
+
+      try {
+        const raw = await callGeminiRaw(prompt);
+        if (raw) {
+          const m = raw.match(/\[[\s\S]*\]/);
+          if (m) {
+            const arr = JSON.parse(m[0]);
+            if (Array.isArray(arr) && arr.length === 4) {
+              q.optExp = arr.map(s => String(s || '').trim());
+              const el = document.getElementById(containerId);
+              if (el) el.innerHTML = renderAllOptionsDetailsHtml(q, chosenIdx, containerId);
+              return;
+            }
+          }
+        }
+      } catch (e) {}
+
+      // Fallback if offline: replace "Fetching..." with clean static note
+      q.optExp = q.opts.map((opt, idx) => {
+        if (idx === q.ans) return q.exp || 'Correct answer.';
+        return lookupLocalOptionMeaning(opt) || `Incorrect for this question (Correct answer is ${String.fromCharCode(65 + q.ans)}. ${q.opts[q.ans]}).`;
+      });
+      const el = document.getElementById(containerId);
+      if (el) el.innerHTML = renderAllOptionsDetailsHtml(q, chosenIdx, containerId);
+    }
+
     function renderRapidQuestion() {
       const stage = document.getElementById('rapid-stage');
       if (!rapidSession) return;
@@ -4963,6 +5073,7 @@
                 <div class="font-extrabold text-emerald-900">✓ Right Answer: ${String.fromCharCode(65 + q.ans)}. ${q.opts[q.ans]}</div>
                 <p class="text-slate-800"><strong>Explanation:</strong> ${q.exp || 'Review this concept in Study Studio or Ask Coach.'}</p>
               </div>
+              <div id="rapid-opt-details-${q.id}">${renderAllOptionsDetailsHtml(q, existingAns.chosen, `rapid-opt-details-${q.id}`)}</div>
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <button type="button" id="btn-rapid-ask-coach" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold px-3 py-2 rounded-lg transition">
                   ✨ Explain in Odia / Deep AI
