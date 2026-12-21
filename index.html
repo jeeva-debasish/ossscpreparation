@@ -3616,6 +3616,42 @@
       if (typeof renderHistory === 'function') renderHistory();
     }
 
+    function getQuestionMetaBadgesHtml(q) {
+      if (!q) return '';
+      let askedLabel = '📘 2026 High-Prob (DMLT)';
+      let askedCls = 'bg-teal-50 text-teal-900 border-teal-200';
+      if (q.set === 'PYQ-2021' || String(q.id).startsWith('PYQ2021_')) {
+        askedLabel = '📜 Asked: OSSSC LT-2021';
+        askedCls = 'bg-amber-100 text-amber-950 border-amber-300';
+      } else if (q.set === 'AI-2026' || String(q.id).startsWith('AI_')) {
+        askedLabel = `🤖 ${q.askedRef || 'AI 2026 Exam-Trend'}`;
+        askedCls = 'bg-indigo-100 text-indigo-900 border-indigo-200';
+      } else if (q.set) {
+        askedLabel = `📘 ${q.set} · Exam Core`;
+      }
+
+      const sub = (q.subject || '').toLowerCase();
+      let impLabel = '⭐ High Importance';
+      let impCls = 'bg-amber-50 text-amber-900 border-amber-200';
+      if (sub.includes('biochem') || sub.includes('anatomy')) {
+        impLabel = '🔥 Very High (20–21 Qs)';
+        impCls = 'bg-rose-50 text-rose-800 border-rose-200';
+      } else if (sub.includes('histo') || sub.includes('hemato') || sub.includes('micro')) {
+        impLabel = '⭐ High Priority (13–15 Qs)';
+        impCls = 'bg-orange-50 text-orange-900 border-orange-200';
+      } else if (sub.includes('practical')) {
+        impLabel = '📌 Core Practical (25 Qs)';
+        impCls = 'bg-emerald-50 text-emerald-900 border-emerald-200';
+      } else if (sub.includes('arithmetic') || sub.includes('english')) {
+        impLabel = '⚡ Full-Scoring (15 Qs)';
+        impCls = 'bg-sky-50 text-sky-900 border-sky-200';
+      }
+      return `
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${askedCls}">${askedLabel}</span>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${impCls}">${impLabel}</span>
+      `;
+    }
+
     function renderPractice() {
       const container = document.getElementById('quiz-container');
       const questions = getActivePracticeQuestions();
@@ -3680,13 +3716,13 @@
                 <span class="text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-md">
                   Q${idx + 1} · ${q.subject}${q.topic ? ` (${q.topic})` : ''}
                 </span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${q.set === 'AI-2026' ? 'bg-indigo-100 text-indigo-800 border border-indigo-300' : 'bg-amber-100 text-amber-900 border border-amber-300'}">
-                  ${q.set ? `${q.set} · High-Yield` : 'LT-2021 / 2026'}
-                </span>
               </div>
-              ${isAttempted
-                ? `<span class="text-xs font-bold ${todayAttempt.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">${todayAttempt.isCorrect ? '+1.00 Correct' : '-0.25 Wrong'}</span>`
-                : `<span class="text-[11px] font-medium text-slate-500">+1 / -0.25</span>`}
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${getQuestionMetaBadgesHtml(q)}
+                ${isAttempted
+                  ? `<span class="text-xs font-bold ${todayAttempt.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">${todayAttempt.isCorrect ? '+1.00 Correct' : '-0.25 Wrong'}</span>`
+                  : `<span class="text-[11px] font-medium text-slate-500">+1 / -0.25</span>`}
+              </div>
             </div>
             <p class="text-sm sm:text-base font-semibold text-slate-900">${q.q}</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -5065,9 +5101,12 @@ Return ONLY a strict JSON array of 4 strings: ["detail for A", "detail for B", "
           <!-- Countdown Progress Bar (Green -> Amber -> Red) -->
           <div class="space-y-1.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold bg-teal-100 text-teal-900 px-3 py-1 rounded-full">
-                Question ${rapidSession.index + 1} of ${rapidSession.questions.length} · ${q.subject}
-              </span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-bold bg-teal-100 text-teal-900 px-3 py-1 rounded-full">
+                  Question ${rapidSession.index + 1} of ${rapidSession.questions.length} · ${q.subject}
+                </span>
+                ${getQuestionMetaBadgesHtml(q)}
+              </div>
               <div class="flex items-center gap-2">
                 <span class="text-xs font-semibold text-slate-600">Q Time: <strong id="rapid-q-timer">${isLocked ? existingAns.timeSec : rapidSession.currentSec}s</strong></span>
                 <span id="rapid-countdown-badge" class="px-3 py-1 rounded-lg font-mono font-bold text-xs bg-emerald-600 text-white">00:00</span>
@@ -5544,11 +5583,12 @@ IMPORTANT FORMATTING RULE: Do NOT use LaTeX or backslash syntax (no $, $$, \\tex
       let seenSet = new Set(state.mockSeenIds);
       let unseenPool = QUESTION_BANK.filter(q => !seenSet.has(q.id));
 
-      // Top up with fresh AI questions whenever unseen pool is below 100 or on subsequent mocks
+      // When unseen pool is below 100 (or bank completed), generate genuine AI exam-pattern questions
       if (unseenPool.length < 100 || state.mockSeenIds.length > 0) {
         try {
           if (typeof fetchAIQuestionsBatch === 'function') {
-            await fetchAIQuestionsBatch(12, 'ALL');
+            const needAi = unseenPool.length < 100 ? 25 : 12;
+            await fetchAIQuestionsBatch(needAi, 'ALL');
             unseenPool = QUESTION_BANK.filter(q => !seenSet.has(q.id));
           }
         } catch (e) {}
@@ -5657,7 +5697,10 @@ IMPORTANT FORMATTING RULE: Do NOT use LaTeX or backslash syntax (no $, $$, \\tex
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-8 p-4 sm:p-5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold bg-teal-100 text-teal-900 px-3 py-1 rounded-full">Question ${mockSession.index + 1} / ${mockSession.questions.length} · ${q.subject}</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-bold bg-teal-100 text-teal-900 px-3 py-1 rounded-full">Question ${mockSession.index + 1} / ${mockSession.questions.length} · ${q.subject}</span>
+                ${getQuestionMetaBadgesHtml(q)}
+              </div>
               <button id="btn-mock-mark" class="text-xs font-bold px-3 py-1 rounded-lg border ${isMarked ? 'bg-amber-400 border-amber-500 text-slate-900' : 'bg-white border-slate-300 text-slate-700'}">
                 ${isMarked ? '★ Marked for Review' : '☆ Mark for Review'}
               </button>
@@ -5766,11 +5809,11 @@ IMPORTANT FORMATTING RULE: Do NOT use LaTeX or backslash syntax (no $, $$, \\tex
         ? `ALL questions MUST belong to the subject "${subjectFilter}".`
         : `Spread questions across DIFFERENT subjects and topics (focus on: ${pickedTopics}).`;
 
-      const prompt = `Generate ${count} brand-new, high-yield OSSSC Medical Laboratory Technician (Odisha 2026) MCQ questions.
+      const prompt = `Generate ${count} GENUINE, textbook-verified OSSSC Medical Laboratory Technician (Odisha 2026) MCQ questions based strictly on standard DMLT textbooks (Godkar, Harsh Mohan, Ananthanarayan, Satyanarayana) and previous OSSSC LT / AIIMS / RRB Lab Technician exam trends. NEVER invent fictional facts, fake normal values, or made-up trivia.
 ${subInstruction}
 Do NOT repeat or paraphrase any of these recent questions: ${recentStems}
 Return ONLY a strict valid JSON array (no markdown) with exact schema:
-[{"subject":"Biochemistry|Anatomy & Physiology|Histopathology & Cytology|Hematology & Blood Bank|Microbiology|Practical & Lab Safety|Computer|Arithmetic|English","topic":"short topic name","q":"question text","opts":["option A","option B","option C","option D"],"ans":0,"exp":"concise explanation"}]
+[{"subject":"Biochemistry|Anatomy & Physiology|Histopathology & Cytology|Hematology & Blood Bank|Microbiology|Practical & Lab Safety|Computer|Arithmetic|English","topic":"short topic name","askedRef":"e.g. OSSSC 2021 Trend / DMLT Standard","q":"question text","opts":["option A","option B","option C","option D"],"ans":0,"exp":"concise factual explanation","optExp":["why A is right/wrong","why B is right/wrong","why C is right/wrong","why D is right/wrong"]}]
 Ensure "ans" is an integer 0..3 matching the correct option in "opts".`;
 
       const raw = await callGeminiRaw(prompt);
@@ -5787,12 +5830,14 @@ Ensure "ans" is an integer 0..3 matching the correct option in "opts".`;
           valid.push({
             id: `AI_${stamp}_${idx}_${Math.floor(Math.random() * 1000)}`,
             set: 'AI-2026',
+            askedRef: item.askedRef || '2026 Exam-Trend',
             subject: (subjectFilter && subjectFilter !== 'ALL') ? subjectFilter : (item.subject || 'Biochemistry'),
-            topic: item.topic || 'AI Fresh Topic',
+            topic: item.topic || 'DMLT Core',
             q: item.q,
             opts: item.opts,
             ans: item.ans,
-            exp: item.exp || 'Generated by Gemini AI for OSSSC LT 2026.'
+            exp: item.exp || 'Standard DMLT textbook fact.',
+            optExp: Array.isArray(item.optExp) && item.optExp.length === 4 ? item.optExp : undefined
           });
         }
       });
