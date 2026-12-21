@@ -5532,17 +5532,65 @@ IMPORTANT FORMATTING RULE: Do NOT use LaTeX or backslash syntax (no $, $$, \\tex
     let mockSession = null;
     let mockTimerInterval = null;
 
-    function startMockExam() {
-      const shuffled = typeof pickDiverseQuestions === 'function'
-        ? pickDiverseQuestions(QUESTION_BANK, 100)
-        : shuffleArray(QUESTION_BANK).slice(0, 100);
+    async function startMockExam() {
+      const startBtn = document.getElementById('btn-start-mock');
+      const prevTxt = startBtn ? startBtn.innerHTML : '';
+      if (startBtn) {
+        startBtn.disabled = true;
+        startBtn.textContent = '🤖 Preparing 100 Unseen Qs...';
+      }
+
+      state.mockSeenIds = Array.isArray(state.mockSeenIds) ? state.mockSeenIds : [];
+      let seenSet = new Set(state.mockSeenIds);
+      let unseenPool = QUESTION_BANK.filter(q => !seenSet.has(q.id));
+
+      // Top up with fresh AI questions whenever unseen pool is below 100 or on subsequent mocks
+      if (unseenPool.length < 100 || state.mockSeenIds.length > 0) {
+        try {
+          if (typeof fetchAIQuestionsBatch === 'function') {
+            await fetchAIQuestionsBatch(12, 'ALL');
+            unseenPool = QUESTION_BANK.filter(q => !seenSet.has(q.id));
+          }
+        } catch (e) {}
+      }
+
+      if (startBtn) {
+        startBtn.disabled = false;
+        startBtn.innerHTML = prevTxt;
+      }
+
+      let selected = [];
+      if (unseenPool.length >= 100) {
+        selected = typeof pickDiverseQuestions === 'function'
+          ? pickDiverseQuestions(unseenPool, 100)
+          : shuffleArray(unseenPool).slice(0, 100);
+      } else {
+        const part1 = typeof pickDiverseQuestions === 'function'
+          ? pickDiverseQuestions(unseenPool, unseenPool.length)
+          : shuffleArray(unseenPool);
+        // Reset mockSeenIds for a fresh cycle after finishing all unseen questions
+        state.mockSeenIds = [];
+        const usedIds = new Set(part1.map(q => q.id));
+        const remainder = QUESTION_BANK.filter(q => !usedIds.has(q.id));
+        const part2 = typeof pickDiverseQuestions === 'function'
+          ? pickDiverseQuestions(remainder, Math.min(100 - part1.length, remainder.length))
+          : shuffleArray(remainder).slice(0, 100 - part1.length);
+        selected = [...part1, ...part2];
+      }
+
+      selected.forEach(q => {
+        if (!state.mockSeenIds.includes(q.id)) state.mockSeenIds.push(q.id);
+      });
+      saveState();
+
       mockSession = {
-        questions: shuffled,
+        questions: selected,
         index: 0,
         answers: {}, // idx -> chosenOptionIdx
         marked: {},  // idx -> true
         secondsLeft: 120 * 60
       };
+      showToast(`100-Q Mock Ready! (${selected.length} fresh unseen questions)`);
       document.getElementById('mock-timer-badge').classList.remove('hidden');
       if (mockTimerInterval) clearInterval(mockTimerInterval);
       mockTimerInterval = setInterval(() => {
