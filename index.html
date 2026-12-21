@@ -320,6 +320,7 @@
           <button type="button" onclick="openFlashcardsModal()" class="text-[11px] font-bold bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 px-3 py-1.5 rounded-lg transition">🃏 5-Min Flashcards</button>
           <button type="button" onclick="startPYQ2021Exam()" class="text-[11px] font-bold bg-teal-50 hover:bg-teal-100 text-teal-950 border border-teal-300 px-3 py-1.5 rounded-lg transition">📜 2021 Solved Paper (100 Qs)</button>
           <button type="button" onclick="switchTab('mock')" class="text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 px-3 py-1.5 rounded-lg transition">🏆 100-Q Full Mock Exam</button>
+          <button type="button" onclick="printPocketCheatSheet()" class="text-[11px] font-bold bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg transition">🖨️ Print Cheat Sheet</button>
           <button type="button" onclick="document.getElementById('capture-modal')?.classList.remove('hidden')" class="text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-lg transition">📸 Capture Unknown Q</button>
         </div>
       </div>
@@ -1113,9 +1114,14 @@
               <option value="Vacutainer">Vacutainer Tubes</option>
               <option value="BMW">Biomedical Waste</option>
             </select>
-            <input id="lab-search" type="text" placeholder="Search test or tube (e.g. MCV, EDTA, Yellow)..." class="text-xs sm:text-sm border border-slate-300 rounded-xl px-3.5 py-2 w-full sm:w-60 focus:outline-none focus:border-teal-600" />
+            <input id="lab-search" type="text" placeholder="Search ANY test or vial (e.g. HbA1c, PT/INR, Sputum, Semen, Cortisol)..." class="text-xs sm:text-sm border border-slate-300 rounded-xl px-3.5 py-2 w-full sm:w-64 focus:outline-none focus:border-teal-600" />
+            <button id="btn-lab-ai-lookup" type="button" class="text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl transition">🤖 AI Test &amp; Vial Guide</button>
+            <button type="button" onclick="printPocketCheatSheet()" class="text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-xl transition">🖨️ Print Sheet</button>
           </div>
         </div>
+
+        <!-- AI Test, Vial Color, Anticoagulant %, Volume & Collection Timing Box -->
+        <div id="lab-ai-vial-box" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 space-y-2 text-xs sm:text-sm text-slate-800"></div>
 
         <!-- Add Custom Lab Value -->
         <details class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
@@ -4167,6 +4173,7 @@
       // 100-Q Mock, Lab Values & Backup Export/Import bindings
       document.getElementById('btn-start-mock').addEventListener('click', startMockExam);
       document.getElementById('lab-search').addEventListener('input', renderLabValues);
+      document.getElementById('btn-lab-ai-lookup').addEventListener('click', () => askAITestVialGuide());
       document.getElementById('lab-cat').addEventListener('change', renderLabValues);
       document.getElementById('lab-lang').addEventListener('change', renderLabValues);
       document.getElementById('book-page-select').addEventListener('change', (e) => goToBookPage(parseInt(e.target.value, 10) || 0));
@@ -5539,6 +5546,44 @@ IMPORTANT FORMATTING RULE: Do NOT use LaTeX or backslash syntax (no $, $$, \\tex
       return '';
     }
 
+    let labAiTimer = null;
+    let lastAutoLabQuery = '';
+
+    async function askAITestVialGuide(forceWord) {
+      const q = (forceWord || document.getElementById('lab-search')?.value || '').trim();
+      const box = document.getElementById('lab-ai-vial-box');
+      if (!box) return;
+      if (!q) { showToast('Enter a test or sample name first (e.g. HbA1c, Sputum AFB, Semen, PT/INR).'); return; }
+
+      box.classList.remove('hidden');
+      box.innerHTML = `<div class="font-bold text-indigo-900">🤖 Fetching exact Vial, Anticoagulant %, Sample Volume &amp; Timing for "${q}"...</div>`;
+
+      const prompt = `You are a senior Medical Lab Technician & DMLT tutor. For the laboratory test or specimen "${q}", give complete, medically accurate collection & vial details in plain text (NO LaTeX or backslash commands):
+1. 🧪 Test Name & Purpose (English + ଓଡ଼ିଆ)
+2. 🩸 Specimen Type & Exact Volume Required (e.g., 2–3 mL Whole Blood, 10–20 mL Midstream Urine, 2–5 mL Early Morning Sputum, 1.5–5 mL Semen, etc.)
+3. 🧴 Vial / Container Name & Cap Color (e.g., Lavender Top Vacutainer, Light Blue Top, Grey Top, Yellow SST, Sterile Wide-Mouth Container)
+4. ⚗️ Anticoagulant / Additive Name & Exact % / Concentration (e.g., K2-EDTA 1.5–2.2 mg/mL, 3.2% Trisodium Citrate at 9:1 ratio, 3.8% Trisodium Citrate at 4:1, NaF + K-Oxalate, Plain/No Anticoagulant)
+5. ⏰ Collection Timing & Fasting Status (e.g., Fasting 8–12 hrs morning / Non-fasting random / Morning 8 AM / Night 10 PM–2 AM / Early morning first sample)
+6. 📊 Normal Reference Range & OSSSC Exam Pearl (English + ଓଡ଼ିଆ)`;
+
+      try {
+        const reply = await callGeminiRaw(prompt);
+        if (reply) {
+          box.innerHTML = `
+            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-indigo-200">
+              <span class="font-extrabold text-indigo-950">🧪 AI Lab Test &amp; Vial Guide: "${q}"</span>
+              <button type="button" onclick="document.getElementById('lab-ai-vial-box').classList.add('hidden')" class="text-[11px] font-bold text-slate-500 hover:text-slate-800">✕ Close</button>
+            </div>
+            <div class="space-y-1.5 pt-1">${typeof formatAITextToHtml === 'function' ? formatAITextToHtml(reply) : reply}</div>
+          `;
+        } else {
+          box.innerHTML = `<span class="text-rose-700 font-bold">Could not reach Gemini AI right now. Check internet or Netlify GEMINI_API_KEY.</span>`;
+        }
+      } catch (e) {
+        box.innerHTML = `<span class="text-rose-700 font-bold">AI lookup failed: ${e.message || 'error'}</span>`;
+      }
+    }
+
     function renderLabValues() {
       const q = (document.getElementById('lab-search').value || '').toLowerCase().trim();
       const cat = document.getElementById('lab-cat').value;
@@ -5548,7 +5593,24 @@ IMPORTANT FORMATTING RULE: Do NOT use LaTeX or backslash syntax (no $, $$, \\tex
         if (cat !== 'ALL' && item.cat !== cat) return false;
         return item.name.toLowerCase().includes(q) || item.val.toLowerCase().includes(q) || (item.od && item.od.toLowerCase().includes(q)) || item.note.toLowerCase().includes(q);
       });
-      document.getElementById('lab-list').innerHTML = filtered.map(item => {
+      const listEl = document.getElementById('lab-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="col-span-full text-center py-6 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+            <div class="text-sm font-bold text-slate-700">No local card for "${q}". Fetching AI Test, Vial Color, Anticoagulant % &amp; Timing...</div>
+            <button type="button" onclick="askAITestVialGuide()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">🤖 Ask AI Test &amp; Vial Guide</button>
+          </div>
+        `;
+        if (q.length >= 2 && q !== lastAutoLabQuery) {
+          if (labAiTimer) clearTimeout(labAiTimer);
+          labAiTimer = setTimeout(() => {
+            lastAutoLabQuery = q;
+            askAITestVialGuide(q);
+          }, 550);
+        }
+        return;
+      }
+      listEl.innerHTML = filtered.map(item => {
         const visualSvg = getLabVisualSVG(item);
         return `
           <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start gap-3">
@@ -5561,10 +5623,11 @@ IMPORTANT FORMATTING RULE: Do NOT use LaTeX or backslash syntax (no $, $$, \\tex
               <div class="text-xs font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">${item.val}</div>
               ${lang !== 'EN' && item.od ? `<div class="text-xs font-bold text-indigo-800">ଓଡ଼ିଆ: ${item.od}</div>` : ''}
               ${lang !== 'OD' ? `<p class="text-[11px] text-slate-600">${item.note}</p>` : ''}
+              <button type="button" onclick="askAITestVialGuide('${item.name.replace(/'/g, "\\'")}')" class="text-[10px] font-bold text-indigo-700 hover:underline">🤖 Full Vial, % &amp; Timing Details →</button>
             </div>
           </div>
         `;
-      }).join('') || `<div class="col-span-full text-center py-6 text-sm text-slate-500">No matching lab values.</div>`;
+      }).join('');
     }
 
     // ==================== FULL 100-QUESTION / 2-HOUR MOCK EXAM ====================
@@ -5646,9 +5709,82 @@ IMPORTANT FORMATTING RULE: Do NOT use LaTeX or backslash syntax (no $, $$, \\tex
       renderMockStage();
     }
 
+    let lastFinishedMockData = null;
+
+    function startMockWrongDrill() {
+      if (!lastFinishedMockData) return;
+      const wrongQs = lastFinishedMockData.questions.filter((q, idx) => {
+        const ua = lastFinishedMockData.answers[idx];
+        return ua !== undefined && ua !== q.ans;
+      });
+      if (wrongQs.length === 0) { showToast('No wrong questions in this mock!'); return; }
+      switchTab('rapid');
+      rapidSession = {
+        questions: shuffleArray(wrongQs),
+        subjectLabel: 'Mock Wrong Qs Re-Drill',
+        index: 0, answers: [], qStartMs: Date.now(), currentSec: 0,
+        totalAllowedSec: Math.max(3, wrongQs.length) * 60,
+        remainingSec: Math.max(3, wrongQs.length) * 60,
+        timedOut: false, logSaved: false, locked: false
+      };
+      if (rapidTimerInterval) clearInterval(rapidTimerInterval);
+      rapidTimerInterval = setInterval(() => {
+        if (!rapidSession || rapidSession.timedOut) return;
+        rapidSession.remainingSec = Math.max(0, rapidSession.remainingSec - 1);
+        if (!rapidSession.locked) {
+          rapidSession.currentSec = Math.floor((Date.now() - rapidSession.qStartMs) / 1000);
+          const qEl = document.getElementById('rapid-q-timer');
+          if (qEl) qEl.textContent = `${rapidSession.currentSec}s`;
+        }
+        updateRapidCountdownUI();
+        if (rapidSession.remainingSec <= 0) {
+          rapidSession.timedOut = true;
+          clearInterval(rapidTimerInterval);
+          saveTimedSessionLog();
+          renderRapidTimeUpBanner();
+        }
+      }, 1000);
+      renderRapidQuestion();
+    }
+
+    function renderMockReviewList(filterMode = 'ALL') {
+      if (!lastFinishedMockData) return '';
+      const items = lastFinishedMockData.questions.map((q, idx) => ({ q, idx, ua: lastFinishedMockData.answers[idx] }))
+        .filter(({ q, ua }) => {
+          if (filterMode === 'WRONG') return ua !== undefined && ua !== q.ans;
+          if (filterMode === 'CORRECT') return ua === q.ans;
+          if (filterMode === 'BLANK') return ua === undefined;
+          return true;
+        });
+      return items.map(({ q, idx, ua }) => {
+        const ok = ua === q.ans;
+        const boxId = `mock-opt-details-${q.id}-${idx}`;
+        return `
+          <div class="p-3.5 rounded-xl border text-xs space-y-2 ${ua === undefined ? 'border-slate-200 bg-slate-50' : ok ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-slate-900">Q${idx + 1}. ${q.q}</div>
+              <div class="flex items-center gap-1">${getQuestionMetaBadgesHtml(q)}</div>
+            </div>
+            <div class="text-slate-700">Your Answer: <strong>${ua !== undefined ? q.opts[ua] : 'Skipped'}</strong> | Correct: <strong class="text-emerald-700">${q.opts[q.ans]}</strong></div>
+            <div class="text-slate-600"><strong>Explanation:</strong> ${q.exp}</div>
+            <details ${ua !== undefined && !ok ? 'open' : ''} class="bg-white border border-slate-200 rounded-lg p-2">
+              <summary class="text-[11px] font-bold text-indigo-800 cursor-pointer">📋 View All 4 Options Breakdown (A, B, C, D)</summary>
+              <div id="${boxId}" class="mt-2">${renderAllOptionsDetailsHtml(q, ua !== undefined ? ua : -1, boxId)}</div>
+            </details>
+          </div>
+        `;
+      }).join('') || '<div class="text-center py-6 text-xs text-slate-500">No questions match this filter.</div>';
+    }
+
+    function filterMockReview(mode) {
+      const el = document.getElementById('mock-review-items');
+      if (el) el.innerHTML = renderMockReviewList(mode);
+    }
+
     function finishMockExam() {
       clearInterval(mockTimerInterval);
       document.getElementById('mock-timer-badge').classList.add('hidden');
+      lastFinishedMockData = { questions: mockSession.questions, answers: { ...mockSession.answers } };
       const total = mockSession.questions.length;
       let correct = 0, wrong = 0, blank = 0;
       mockSession.questions.forEach((q, idx) => {
@@ -5669,18 +5805,17 @@ IMPORTANT FORMATTING RULE: Do NOT use LaTeX or backslash syntax (no $, $$, \\tex
             <div><div class="text-xs text-slate-300">Wrong (-0.25)</div><div class="text-xl font-bold text-rose-400">${wrong}</div></div>
             <div><div class="text-xs text-slate-300">Unattempted</div><div class="text-xl font-bold text-slate-300">${blank}</div></div>
           </div>
-          <div class="space-y-2 max-h-96 overflow-y-auto pr-1">
-            ${mockSession.questions.map((q, idx) => {
-              const ua = mockSession.answers[idx];
-              const ok = ua === q.ans;
-              return `
-                <div class="p-3 rounded-xl border text-xs ${ua === undefined ? 'border-slate-200 bg-slate-50' : ok ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'}">
-                  <div class="font-bold text-slate-800">Q${idx + 1}. ${q.q}</div>
-                  <div class="mt-1 text-slate-700">Your Answer: <strong>${ua !== undefined ? q.opts[ua] : 'Skipped'}</strong> | Correct: <strong class="text-emerald-700">${q.opts[q.ans]}</strong></div>
-                  <div class="text-slate-600 mt-0.5">${q.exp}</div>
-                </div>
-              `;
-            }).join('')}
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="filterMockReview('ALL')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800">All (${total})</button>
+              <button type="button" onclick="filterMockReview('WRONG')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-100 hover:bg-rose-200 text-rose-900">Wrong Only (${wrong})</button>
+              <button type="button" onclick="filterMockReview('CORRECT')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-900">Correct (${correct})</button>
+              <button type="button" onclick="filterMockReview('BLANK')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Skipped (${blank})</button>
+            </div>
+            ${wrong > 0 ? `<button type="button" onclick="startMockWrongDrill()" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white transition">🎯 Re-Drill ${wrong} Wrong Mock Qs →</button>` : ''}
+          </div>
+          <div id="mock-review-items" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
+            ${renderMockReviewList('ALL')}
           </div>
         </div>
       `;
@@ -6572,9 +6707,11 @@ Student Question: ${q}`;
               <button type="button" onclick="backToBookTopics()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 shadow-2xs transition">
                 ← Back to All Topics (${chTopicsRead}/${sections.length} Read)
               </button>
-              <div class="flex items-center gap-2">
-                <span class="text-[11px] font-bold bg-teal-100 text-teal-900 px-2.5 py-0.5 rounded-full">Topic ${activeTIdx + 1} of ${sections.length}</span>
-                <span class="text-[11px] font-bold ${isTopicDone ? 'text-emerald-700' : 'text-amber-700'}">${isTopicDone ? '✓ Topic Read' : '● Studying'}</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="speakBookTopic(${chNum}, ${activeTIdx})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400 hover:bg-amber-300 text-slate-900 transition">🔊 Listen</button>
+                <button type="button" onclick="stopBookSpeech()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition">⏹ Stop</button>
+                <span class="text-[11px] font-bold bg-teal-100 text-teal-900 px-2.5 py-0.5 rounded-full">Topic ${activeTIdx + 1}/${sections.length}</span>
+                <span class="text-[11px] font-bold ${isTopicDone ? 'text-emerald-700' : 'text-amber-700'}">${isTopicDone ? '✓ Read' : '● Studying'}</span>
               </div>
             </div>
             <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-3 shadow-xs select-text">
@@ -7012,6 +7149,74 @@ Student Question: ${q}`;
           }
         });
       }
+    }
+
+    // ==================== BOOK TOPIC AUDIO MODE & PRINTABLE POCKET CHEAT SHEET ====================
+    function speakBookTopic(chNum, tIdx) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Speech synthesis not supported in this browser.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const chObj = (window.BOOK_PDF_PAGES || []).find(c => c.pdfPage === chNum);
+      const sec = chObj && chObj.sections && chObj.sections[tIdx];
+      if (!sec) return;
+      const bulletsTxt = (sec.bullets || []).join('. ');
+      const text = `${sec.h}. ${sec.p}. ${bulletsTxt}. Exam Pearl: ${sec.pearl || ''}`;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.95;
+      utter.lang = 'en-IN';
+      window.speechSynthesis.speak(utter);
+      showToast('🔊 Reading topic aloud...');
+    }
+
+    function stopBookSpeech() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      showToast('⏹ Audio stopped.');
+    }
+
+    function printPocketCheatSheet() {
+      const w = window.open('', '_blank', 'width=900,height=700');
+      if (!w) { showToast('Please allow pop-ups to print the Cheat Sheet.'); return; }
+      const vacRows = (typeof BASE_LAB_VALUES !== 'undefined' ? BASE_LAB_VALUES : [])
+        .filter(v => v.cat === 'Vacutainer' || v.cat === 'BMW')
+        .map(v => `<tr><td><strong>${v.name}</strong></td><td>${v.val}</td><td>${v.note}</td></tr>`).join('');
+      const labRows = (typeof BASE_LAB_VALUES !== 'undefined' ? BASE_LAB_VALUES : [])
+        .filter(v => v.cat === 'Hematology' || v.cat === 'Biochemistry')
+        .slice(0, 18)
+        .map(v => `<tr><td><strong>${v.name}</strong></td><td>${v.val}</td><td>${v.note}</td></tr>`).join('');
+      const mathRows = (typeof BASE_FORMULAS !== 'undefined' ? BASE_FORMULAS : [])
+        .slice(0, 12)
+        .map(f => `<tr><td><strong>${f.title}</strong></td><td><code>${f.formula}</code></td><td>${f.trick}</td></tr>`).join('');
+
+      w.document.write(`<!DOCTYPE html><html><head><title>OSSSC LT 2026 Last-Minute Pocket Cheat Sheet</title>
+        <style>
+          body{font-family:Arial,sans-serif;font-size:11px;color:#0f172a;margin:16px;}
+          h1{font-size:16px;margin:0 0 4px;color:#0f766e;}
+          h2{font-size:13px;margin:12px 0 4px;background:#f1f5f9;padding:4px 8px;border-left:4px solid #0f766e;}
+          table{width:100%;border-collapse:collapse;margin-bottom:8px;}
+          th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left;vertical-align:top;}
+          th{background:#e2e8f0;}
+          @media print{.no-print{display:none;}}
+        </style></head><body>
+        <div class="no-print" style="margin-bottom:10px;"><button onclick="window.print()" style="padding:6px 14px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer;">🖨️ Print / Save as PDF</button></div>
+        <h1>OSSSC Lab Technician 2026 — Last-Minute Pocket Cheat Sheet</h1>
+        <div>Target: 85+ / 100 · DMLT 60 + Practical 25 + Arithmetic 10 + English 5 · Negative Marking: -0.25</div>
+        <h2>1. Vacutainer Tubes, Anticoagulants &amp; BMW Color Bins</h2>
+        <table><thead><tr><th>Tube / Bin</th><th>Additive / % / Use</th><th>Key Exam Notes</th></tr></thead><tbody>${vacRows}</tbody></table>
+        <h2>2. High-Yield Normal Lab Values</h2>
+        <table><thead><tr><th>Parameter</th><th>Normal Range</th><th>Clinical Note</th></tr></thead><tbody>${labRows}</tbody></table>
+        <h2>3. Sterilization, Fixatives &amp; Stains (Quick Recall)</h2>
+        <table><tbody>
+          <tr><td><strong>Autoclave</strong></td><td>121°C, 15 psi, 15–20 min</td><td>Biological Indicator: Geobacillus stearothermophilus</td></tr>
+          <tr><td><strong>Hot Air Oven</strong></td><td>160°C, 2 hrs (170°C 1 hr)</td><td>Biological Indicator: Bacillus atrophaeus (glassware/oils)</td></tr>
+          <tr><td><strong>Fixatives</strong></td><td>10% NBF (routine) · 95% Ethanol (PAP)</td><td>Carnoy's = 60% Ethanol + 30% Chloroform + 10% Glacial Acetic Acid</td></tr>
+          <tr><td><strong>Stains</strong></td><td>Gram (CV→Iodine→Acetone→Safranin)</td><td>ZN AFB = 20% H₂SO₄ | GMS = Fungi (Black) | Prussian Blue = Iron</td></tr>
+        </tbody></table>
+        <h2>4. HSC Arithmetic 10-Second Shortcuts</h2>
+        <table><thead><tr><th>Topic</th><th>Formula</th><th>Shortcut</th></tr></thead><tbody>${mathRows}</tbody></table>
+        </body></html>`);
+      w.document.close();
     }
 
   </script>
