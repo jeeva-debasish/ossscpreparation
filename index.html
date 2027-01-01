@@ -82,6 +82,14 @@
             <span>📱</span>
             <span class="hidden sm:inline">Phone ↔ Laptop</span>
           </button>
+          <button type="button" onclick="document.getElementById('capture-modal')?.classList.remove('hidden')" class="inline-flex items-center gap-1 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 px-2.5 py-1.5 rounded-lg text-xs font-bold transition" title="Capture & Solve Unknown Question">
+            <span>📸</span>
+            <span class="hidden sm:inline">Capture Q</span>
+          </button>
+          <button type="button" onclick="document.getElementById('coach-drawer')?.classList.toggle('hidden')" class="inline-flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold transition" title="Open AI Coach">
+            <span>🤖</span>
+            <span class="hidden sm:inline">Coach</span>
+          </button>
           <button id="btn-open-api" class="hidden inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition" title="Connect Gemini API Key">
             <i data-lucide="key" class="w-3.5 h-3.5 text-teal-700"></i>
             <span class="hidden sm:inline" id="api-status-label">Gemini API</span>
@@ -866,6 +874,23 @@
         </div>
 
         <div id="quiz-container" class="space-y-4"></div>
+
+        <!-- Daily Test & Monthly Combined PDF Export Bar -->
+        <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="text-xs sm:text-sm font-extrabold text-amber-300">📄 Save &amp; Download Daily Test PDF (Summary + All Qs &amp; Explained Answers)</div>
+            <p class="text-[11px] text-slate-300">Every daily test you attempt is auto-saved. Download today's test PDF or combine the whole month into 1 complete PDF!</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="downloadDailyTestPDF('TODAY')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              📄 Download This Test PDF
+            </button>
+            <select id="daily-pdf-month-select" class="text-xs font-bold bg-slate-800 text-amber-200 border border-slate-700 rounded-xl px-2.5 py-2"></select>
+            <button type="button" onclick="downloadDailyTestPDF('MONTH')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-900 transition">
+              📅 Download Monthly Combined PDF
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1360,7 +1385,7 @@
   </div>
 
   <!-- Floating "Capture Question" & "Coach" Buttons -->
-  <button id="btn-capture-fab" class="fixed bottom-28 right-3 sm:right-4 z-40 inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white px-3.5 py-2 rounded-full shadow-xl border border-white/20 transition transform hover:scale-105" title="Capture any question (Photo / Screenshot / Screen) for Easy English + Odia Answer">
+  <button id="btn-capture-fab" class="hidden lg:inline-flex fixed bottom-28 right-4 z-40 items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white px-3.5 py-2 rounded-full shadow-xl border border-white/20 transition transform hover:scale-105" title="Capture any question (Photo / Screenshot / Screen) for Easy English + Odia Answer">
     <span>📸</span>
     <span class="text-xs sm:text-sm font-extrabold tracking-wide">Capture Q</span>
   </button>
@@ -1406,7 +1431,7 @@
   </div>
 
   <!-- Floating "Coach" Doubt-Clearing Button & Drawer -->
-  <button id="btn-coach-fab" class="fixed bottom-16 right-3 sm:right-4 z-40 inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-teal-700 hover:from-indigo-700 hover:to-teal-800 text-white px-3.5 py-2 rounded-full shadow-xl border border-white/20 transition transform hover:scale-105" title="Ask Coach any doubt (Medical, Lab, Maths, English)">
+  <button id="btn-coach-fab" class="hidden lg:inline-flex fixed bottom-16 right-4 z-40 items-center gap-2 bg-gradient-to-r from-indigo-600 to-teal-700 hover:from-indigo-700 hover:to-teal-800 text-white px-3.5 py-2 rounded-full shadow-xl border border-white/20 transition transform hover:scale-105" title="Ask Coach any doubt (Medical, Lab, Maths, English)">
     <i data-lucide="bot" class="w-4 h-4 text-amber-300"></i>
     <span class="text-xs sm:text-sm font-extrabold tracking-wide">Coach</span>
     <span class="text-[10px] bg-amber-400 text-slate-900 font-bold px-1.5 py-0.5 rounded-full">AI</span>
@@ -2538,12 +2563,44 @@
       }
       if (unseen.length === 0) unseen = [...QUESTION_BANK];
 
-      const freshPick = pickDiverseQuestions(unseen, 6).map(q => q.id);
+      // Balanced OSSSC LT Subject Quota: Biochemistry (2), Anatomy (1), Hematology/Blood Bank (1), Microbiology (1), Practical (1), Arithmetic (1), English/Histo (1, max 1 Histo)
+      const targetQuota = [
+        { sub: 'Biochemistry', count: 2 },
+        { sub: 'Anatomy & Physiology', count: 1 },
+        { sub: 'Hematology & Blood Bank', count: 1 },
+        { sub: 'Microbiology', count: 1 },
+        { sub: 'Practical & Lab Safety', count: 1 },
+        { sub: 'Arithmetic', count: 1 },
+        { sub: 'English', count: 1 }
+      ];
+      const picked = [];
+      const pickedIds = new Set();
+      targetQuota.forEach(slot => {
+        const candidates = shuffleArray(unseen.filter(q => q.subject === slot.sub && !pickedIds.has(q.id)));
+        candidates.slice(0, slot.count).forEach(c => {
+          picked.push(c);
+          pickedIds.add(c.id);
+        });
+      });
 
+      // Top up to 8 using diverse subjects (max 1 Histopathology)
+      if (picked.length < 8) {
+        const histoCount = picked.filter(q => q.subject === 'Histopathology & Cytology').length;
+        const restPool = unseen.filter(q => !pickedIds.has(q.id) && (histoCount === 0 || q.subject !== 'Histopathology & Cytology'));
+        const extra = pickDiverseQuestions(restPool, 8 - picked.length);
+        extra.forEach(e => {
+          if (!pickedIds.has(e.id)) {
+            picked.push(e);
+            pickedIds.add(e.id);
+          }
+        });
+      }
+
+      const freshPick = picked.map(q => q.id);
       const latestStatusByQ = {};
       state.attemptHistory.forEach(a => { latestStatusByQ[a.qId] = a.isCorrect; });
       const wrongIds = shuffleArray(Object.keys(latestStatusByQ).filter(id => !latestStatusByQ[id] && !freshPick.includes(id)));
-      state.dailyQueue = [...freshPick, ...wrongIds.slice(0, 2)];
+      state.dailyQueue = [...freshPick.slice(0, 6), ...wrongIds.slice(0, 2)];
     }
 
     async function syncNextDayManual() {
@@ -3662,6 +3719,20 @@
       const container = document.getElementById('quiz-container');
       const questions = getActivePracticeQuestions();
       const mode = document.getElementById('practice-mode').value;
+
+      // Populate Monthly PDF selector with all months in attemptHistory + current month
+      const mSel = document.getElementById('daily-pdf-month-select');
+      if (mSel) {
+        const currMonth = getTodayDateStr().slice(0, 7);
+        const months = new Set([currMonth]);
+        (state.attemptHistory || []).forEach(a => {
+          if (a.dateStr && a.dateStr.length >= 7) months.add(a.dateStr.slice(0, 7));
+        });
+        const sortedM = [...months].sort().reverse();
+        const prevVal = mSel.value || currMonth;
+        mSel.innerHTML = sortedM.map(m => `<option value="${m}">${m}</option>`).join('');
+        mSel.value = sortedM.includes(prevVal) ? prevVal : currMonth;
+      }
 
       if (questions.length === 0) {
         container.innerHTML = `
@@ -5942,7 +6013,7 @@ IMPORTANT FORMATTING RULE: Do NOT use LaTeX or backslash syntax (no $, $$, \\tex
       const recentStems = QUESTION_BANK.slice(0, 12).map(q => q.q.slice(0, 55)).join(' | ');
       const subInstruction = (subjectFilter && subjectFilter !== 'ALL')
         ? `ALL questions MUST belong to the subject "${subjectFilter}".`
-        : `Spread questions across DIFFERENT subjects and topics (focus on: ${pickedTopics}).`;
+        : `Follow this EXACT balanced subject mix for ${count} questions: at least 2 Biochemistry, 1 Anatomy & Physiology, 1 Hematology & Blood Bank, 1 Microbiology or Practical & Lab Safety, and 1 Arithmetic or English (include AT MOST 1 Histopathology question).`;
 
       const prompt = `Generate ${count} GENUINE, textbook-verified OSSSC Medical Laboratory Technician (Odisha 2026) MCQ questions based strictly on standard DMLT textbooks (Godkar, Harsh Mohan, Ananthanarayan, Satyanarayana) and previous OSSSC LT / AIIMS / RRB Lab Technician exam trends. NEVER invent fictional facts, fake normal values, or made-up trivia.
 ${subInstruction}
@@ -7215,6 +7286,123 @@ Student Question: ${q}`;
         </tbody></table>
         <h2>4. HSC Arithmetic 10-Second Shortcuts</h2>
         <table><thead><tr><th>Topic</th><th>Formula</th><th>Shortcut</th></tr></thead><tbody>${mathRows}</tbody></table>
+        </body></html>`);
+      w.document.close();
+    }
+
+    function downloadDailyTestPDF(mode = 'TODAY') {
+      const activeUser = typeof getActiveUser === 'function' ? getActiveUser() : { name: 'Student' };
+      const todayStr = getTodayDateStr();
+      let title = '';
+      let rowsData = [];
+
+      if (mode === 'MONTH') {
+        const monthSel = document.getElementById('daily-pdf-month-select');
+        const targetMonth = (monthSel && monthSel.value) ? monthSel.value : todayStr.slice(0, 7);
+        title = `OSSSC LT 2026 — Monthly Combined Daily Tests (${targetMonth})`;
+        const monthAttempts = (state.attemptHistory || []).filter(a => (a.dateStr || '').startsWith(targetMonth));
+        if (monthAttempts.length === 0) {
+          showToast(`No attempted questions recorded in ${targetMonth} yet.`);
+          return;
+        }
+        // Chronological order (oldest -> newest)
+        [...monthAttempts].reverse().forEach(a => {
+          const q = QUESTION_BANK.find(x => x.id === a.qId);
+          if (q) rowsData.push({ q, attempt: a, dateLabel: a.dateStr });
+        });
+      } else {
+        title = `OSSSC LT 2026 — Daily Test Summary & Explained Answers (Day ${state.studyDay} · ${todayStr})`;
+        const qs = getActivePracticeQuestions();
+        if (!qs || qs.length === 0) {
+          showToast('No questions in current set to export.');
+          return;
+        }
+        const pMode = document.getElementById('practice-mode')?.value || 'daily';
+        qs.forEach(q => {
+          const att = state.attemptHistory.find(a => a.qId === q.id && (pMode === 'daily' ? a.day === state.studyDay : true));
+          rowsData.push({ q, attempt: att || null, dateLabel: att ? att.dateStr : todayStr });
+        });
+      }
+
+      let attempted = 0, correct = 0, wrong = 0;
+      const subBreakdown = {};
+      const daysSet = new Set();
+      rowsData.forEach(({ q, attempt, dateLabel }) => {
+        if (dateLabel) daysSet.add(dateLabel);
+        subBreakdown[q.subject] = subBreakdown[q.subject] || { total: 0, ok: 0, wrong: 0 };
+        subBreakdown[q.subject].total++;
+        if (attempt) {
+          attempted++;
+          if (attempt.isCorrect) { correct++; subBreakdown[q.subject].ok++; }
+          else { wrong++; subBreakdown[q.subject].wrong++; }
+        }
+      });
+      const net = (correct - wrong * 0.25).toFixed(2);
+      const acc = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+
+      const subRowsHtml = Object.entries(subBreakdown).map(([s, st]) => {
+        const sAcc = (st.ok + st.wrong) > 0 ? Math.round((st.ok / (st.ok + st.wrong)) * 100) + '%' : '—';
+        return `<tr><td><strong>${s}</strong></td><td>${st.total}</td><td>${st.ok}</td><td>${st.wrong}</td><td>${sAcc}</td></tr>`;
+      }).join('');
+
+      const qCardsHtml = rowsData.map(({ q, attempt, dateLabel }, idx) => {
+        const letter = (i) => String.fromCharCode(65 + i);
+        const userAnsTxt = attempt ? `${letter(attempt.selected)}. ${q.opts[attempt.selected]}` : 'Not Attempted';
+        const statusTxt = !attempt ? 'Skipped' : (attempt.isCorrect ? '✓ Correct (+1)' : '✗ Wrong (-0.25)');
+        const statusColor = !attempt ? '#475569' : (attempt.isCorrect ? '#047e52' : '#be123c');
+        const optsHtml = q.opts.map((opt, oIdx) => {
+          const isC = oIdx === q.ans;
+          const isW = attempt && attempt.selected === oIdx && !isC;
+          const bg = isC ? '#ecfdf5' : (isW ? '#fff1f2' : '#f8fafc');
+          const bdr = isC ? '#10b981' : (isW ? '#f43f5e' : '#cbd5e1');
+          const optDetail = (Array.isArray(q.optExp) && q.optExp[oIdx]) ? ` — ${q.optExp[oIdx]}` : '';
+          return `<div style="background:${bg};border:1px solid ${bdr};padding:4px 7px;border-radius:5px;margin-top:3px;"><strong>${letter(oIdx)}. ${opt}</strong> ${isC ? '✓ (Correct)' : (isW ? '✗ (Your Pick)' : '')}<span style="color:#475569;">${optDetail}</span></div>`;
+        }).join('');
+
+        return `
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-bottom:10px;page-break-inside:avoid;">
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:#475569;margin-bottom:4px;">
+              <span><strong>Q${idx + 1} · ${q.subject}</strong> (${q.set || 'Core'} · ${dateLabel})</span>
+              <strong style="color:${statusColor};">${statusTxt}</strong>
+            </div>
+            <div style="font-weight:bold;font-size:12px;margin-bottom:6px;color:#0f172a;">${q.q}</div>
+            ${optsHtml}
+            <div style="margin-top:6px;background:#f0fdfa;border:1px solid #99f6e4;padding:6px 8px;border-radius:6px;font-size:11px;">
+              <strong style="color:#0f766e;">Teacher Explanation:</strong> ${q.exp || 'Standard OSSSC DMLT concept.'}
+              <div style="margin-top:2px;color:#334155;">Your Answer: <strong>${userAnsTxt}</strong> | Right Answer: <strong style="color:#047857;">${letter(q.ans)}. ${q.opts[q.ans]}</strong></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const w = window.open('', '_blank', 'width=940,height=740');
+      if (!w) { showToast('Please allow pop-ups to save/print the PDF.'); return; }
+      w.document.write(`<!DOCTYPE html><html><head><title>${title}</title>
+        <style>
+          body{font-family:Arial,sans-serif;font-size:11px;color:#0f172a;margin:18px;line-height:1.4;}
+          h1{font-size:16px;margin:0 0 4px;color:#0f766e;}
+          .summary{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;background:#0f172a;color:#fff;padding:10px;border-radius:8px;margin:10px 0;text-align:center;}
+          .summary div strong{display:block;font-size:15px;color:#fbbf24;}
+          table{width:100%;border-collapse:collapse;margin-bottom:12px;}
+          th,td{border:1px solid #cbd5e1;padding:4px 7px;text-align:left;}
+          th{background:#f1f5f9;}
+          @media print{.no-print{display:none;}}
+        </style></head><body>
+        <div class="no-print" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;">
+          <button onclick="window.print()" style="padding:8px 16px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer;">🖨️ Print / Save as PDF</button>
+          <span style="color:#475569;font-size:11px;">Tip: Select "Save as PDF" in the print dialog.</span>
+        </div>
+        <h1>${title}</h1>
+        <div style="color:#475569;">Student: <strong>${activeUser.name}</strong> · Days Included: <strong>${daysSet.size}</strong> · Generated: ${new Date().toLocaleString()}</div>
+        <div class="summary">
+          <div>Total Qs<strong>${rowsData.length}</strong></div>
+          <div>Attempted<strong>${attempted}</strong></div>
+          <div>Correct (+1)<strong>${correct}</strong></div>
+          <div>Wrong (-0.25)<strong>${wrong}</strong></div>
+          <div>Net / Acc<strong>${net} (${acc}%)</strong></div>
+        </div>
+        <table><thead><tr><th>Subject</th><th>Total Qs</th><th>Correct</th><th>Wrong</th><th>Accuracy</th></tr></thead><tbody>${subRowsHtml}</tbody></table>
+        ${qCardsHtml}
         </body></html>`);
       w.document.close();
     }
